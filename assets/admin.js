@@ -2,8 +2,14 @@
    GrowMark Admin Panel — runs only when the URL hash is #admin.
    - Admin password: set by the owner on first open; only its
      salted SHA-256 hash is kept, in this browser's localStorage.
-   - GitHub token: pasted by the owner in the Publish tab; kept
-     only in this browser's localStorage. Never in any file.
+   - GitHub token: locked with the admin password — PBKDF2
+     (SHA-256, 210k rounds, random salt) → AES-256-GCM — and only
+     the CIPHERTEXT is stored in the repo (assets/admin-config.json).
+     Any device/browser just needs the password: the panel fetches
+     the ciphertext, decrypts it in memory, and publishes. The
+     plaintext token is never written to any file, and the user
+     never pastes it again. A token already saved in a browser is
+     migrated into the vault automatically on unlock (no prompt).
    - Publishing writes assets/content.json to the site's GitHub
      repo through the GitHub API; the live site reads that file.
    ================================================================ */
@@ -13,15 +19,20 @@
 
   var AUTH_KEY = 'gm_admin_auth_v1';
   var SES_KEY = 'gm_admin_unlocked';
+  var SES_PW_KEY = 'gm_admin_pw_session';
   var TOKEN_KEY = 'gm_gh_token';
   var GH_KEY = 'gm_gh_settings';
   var CONTENT_URL = 'assets/content.json';
+  var VAULT_URL = 'assets/admin-config.json';
+  var VAULT_PATH = 'assets/admin-config.json';
 
   var state = {
     content: null,
     dirty: false,
     tab: 0,
     built: false,
+    token: '',
+    sessionPw: '',
     gh: { owner: 'mrAvi17', repo: 'growmark-media', branch: 'main', path: 'assets/content.json' }
   };
   try {
@@ -88,6 +99,134 @@
     return sha256(a.salt + '::' + pw).then(function (h) { return h === a.hash; });
   }
 
+  /* ---------------- Encrypted token vault (password-locked, in the repo) ----------------
+     The session password is kept only in sessionStorage (this tab,
+     gone when the tab closes) so a page reload can still decrypt.
+     The vault ciphertext itself is safe to be public: without the
+     password it is just random bytes. */
+  var vaultCfg = null;
+  var vaultFetched = false;
+
+  function b64encode(bytes) {
+    var bin = '';
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+  function b64decode(str) {
+    var bin = atob(str);
+    var out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  function cryptoOK() { return !!(window.crypto && crypto.subtle && window.TextEncoder); }
+  function deriveKey(pw, salt) {
+    return crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey'])
+      .then(function (base) {
+        return crypto.subtle.deriveKey(
+          { name: 'PBKDF2', salt: salt, iterations: 210000, hash: 'SHA-256' },
+          base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+      });
+  }
+  function encryptToken(pw, token) {
+    var salt = crypto.getRandomValues(new Uint8Array(16));
+    var iv = crypto.getRandomValues(new Uint8Array(12));
+    return deriveKey(pw, salt).then(function (key) {
+      return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, new TextEncoder().encode(token));
+    }).then(function (ct) {
+      return { v: 1, kdf: 'PBKDF2-SHA256', iter: 210000, salt: b64encode(salt), iv: b64encode(iv), data: b64encode(new Uint8Array(ct)) };
+    });
+  }
+  function decryptToken(pw, cfg) {
+    return deriveKey(pw, b64decode(cfg.salt)).then(function (key) {
+      return crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64decode(cfg.iv) }, key, b64decode(cfg.data));
+    }).then(function (buf) { return new TextDecoder().decode(buf); });
+  }
+  function fetchVault() {
+    if (vaultFetched) return Promise.resolve(vaultCfg);
+    return fetch(VAULT_URL, { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .catch(function () { return null; })
+      .then(function (cfg) {
+        vaultFetched = true;
+        vaultCfg = (cfg && cfg.data && cfg.salt && cfg.iv) ? cfg : null;
+        return vaultCfg;
+      });
+  }
+  function setSessionPw(pw) {
+    state.sessionPw = pw || '';
+    try {
+      if (pw) sessionStorage.setItem(SES_PW_KEY, pw); else sessionStorage.removeItem(SES_PW_KEY);
+    } catch (e) {}
+  }
+  function getSessionPw() {
+    if (state.sessionPw) return state.sessionPw;
+    try { state.sessionPw = sessionStorage.getItem(SES_PW_KEY) || ''; } catch (e) {}
+    return state.sessionPw;
+  }
+  /* Write the encrypted token into the repo. The token itself is the
+     auth for this call, so migration works before state.token is set.
+     Silent by design — the user is never asked anything. */
+  function saveVaultToRepo(token, pw) {
+    if (!cryptoOK() || !token || !pw) return Promise.resolve(false);
+    return encryptToken(pw, token).then(function (cfg) {
+      vaultCfg = cfg; vaultFetched = true;
+      var gh = state.gh;
+      var base = 'https://api.github.com/repos/' + gh.owner + '/' + gh.repo + '/contents/' + repoPath(VAULT_PATH);
+      var headers = { 'Accept': 'application/vnd.github+json', 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' };
+      return fetch(base + '?ref=' + encodeURIComponent(gh.branch), { headers: headers })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .catch(function () { return null; })
+        .then(function (cur) {
+          var payload = { message: 'Save password-locked admin token', content: b64EncodeUnicode(JSON.stringify(cfg, null, 2)), branch: gh.branch };
+          if (cur && cur.sha) payload.sha = cur.sha;
+          return fetch(base, { method: 'PUT', headers: headers, body: JSON.stringify(payload) });
+        })
+        .then(function (r) { return !!r.ok; })
+        .catch(function () { return false; });
+    }).catch(function () { return false; });
+  }
+  /* After unlock, get a working token WITHOUT asking the user:
+     1) A token saved in THIS browser wins (it may have been pasted
+        newer) — and is silently re-encrypted into the repo vault so
+        every other device gets it too (the migration).
+     2) Otherwise decrypt the repo vault with the session password —
+        this is what makes a brand-new phone work with password only. */
+  var resolving = false;
+  function resolveToken() {
+    var pw = getSessionPw();
+    if (!pw || resolving || !cryptoOK()) return;
+    resolving = true;
+    var localTok = '';
+    try { localTok = (localStorage.getItem(TOKEN_KEY) || '').trim(); } catch (e) {}
+    fetchVault().then(function (cfg) {
+      var chain;
+      if (localTok) {
+        state.token = localTok;
+        if (cfg) {
+          chain = decryptToken(pw, cfg).then(function (vt) {
+            return vt === localTok ? true : saveVaultToRepo(localTok, pw);
+          }).catch(function () { return saveVaultToRepo(localTok, pw); });
+        } else {
+          chain = saveVaultToRepo(localTok, pw);
+        }
+      } else if (cfg) {
+        chain = decryptToken(pw, cfg).then(function (vt) {
+          state.token = vt;
+          try { localStorage.setItem(TOKEN_KEY, vt); } catch (e) {}
+          var box = $('#ghToken'); if (box && !box.value) box.value = vt;
+          return true;
+        }).catch(function () {
+          state.token = '';
+          setStatus('Is password se saved token unlock nahi hua. Agar tumne password kisi doosre device pe badla tha, to wahi naya password yahan daalo. Token expire ho gaya ho to Publish tab ke "Advanced — Token Badlo" hisse me naya token daalne ka simple option hai.', 'bad');
+          return false;
+        });
+      } else {
+        chain = Promise.resolve(false);
+      }
+      return chain;
+    }).then(function () { resolving = false; }, function () { resolving = false; });
+  }
+
   /* ---------------- Routing ---------------- */
   function route() {
     if (window.location.hash === '#admin') {
@@ -108,12 +247,20 @@
   /* ---------------- Auth screens ---------------- */
   var authReady = false;
   function initAuth() {
-    if (sessionStorage.getItem(SES_KEY) === '1' && getAuth()) { showApp(); return; }
+    if (sessionStorage.getItem(SES_KEY) === '1' && getAuth()) { showApp(); resolveToken(); return; }
     $('#admApp').hidden = true;
     $('#admAuth').hidden = false;
     var has = !!getAuth();
     $('#admSetup').hidden = has;
     $('#admLogin').hidden = !has;
+    if (!has) {
+      /* New device/browser with no local password yet: if the repo
+         already holds the password-locked token, this is a LOGIN
+         (the right password decrypts it), not a fresh setup. */
+      fetchVault().then(function (cfg) {
+        if (cfg && !getAuth()) { $('#admSetup').hidden = true; $('#admLogin').hidden = false; }
+      });
+    }
     if (authReady) return;
     authReady = true;
 
@@ -123,8 +270,10 @@
       if (!pw || pw.length < 6) { err.textContent = 'Password kam se kam 6 characters ka rakho.'; return; }
       if (pw !== pw2) { err.textContent = 'Dono password same nahi hain — dobara check karo.'; return; }
       saveAuth(pw).then(function () {
+        setSessionPw(pw);
         sessionStorage.setItem(SES_KEY, '1');
         showApp();
+        resolveToken();
       });
     });
     [$('#admNewPw'), $('#admNewPw2')].forEach(function (inp) {
@@ -134,10 +283,36 @@
     $('#admLoginBtn').addEventListener('click', function () {
       var pw = $('#admPw').value, err = $('#admLoginErr');
       err.textContent = '';
-      checkPw(pw).then(function (ok) {
-        if (ok) { sessionStorage.setItem(SES_KEY, '1'); $('#admPw').value = ''; showApp(); }
-        else err.textContent = 'Galat password — dobara try karo.';
-      });
+      function enter() {
+        setSessionPw(pw);
+        sessionStorage.setItem(SES_KEY, '1');
+        $('#admPw').value = '';
+        showApp();
+        resolveToken();
+      }
+      if (getAuth()) {
+        checkPw(pw).then(function (ok) {
+          if (ok) enter();
+          else err.textContent = 'Galat password — dobara try karo.';
+        });
+      } else {
+        /* No local password on this device: the password is right
+           if it decrypts the token vault from the repo. On success
+           we also remember the password hash on this device. */
+        fetchVault().then(function (cfg) {
+          if (!cfg || !cryptoOK()) {
+            err.textContent = 'Is browser me abhi koi password set nahi hai — neeche wala "Panel reset karo" dabakar naya password set karo.';
+            return;
+          }
+          decryptToken(pw, cfg).then(function (tok) {
+            state.token = tok;
+            try { localStorage.setItem(TOKEN_KEY, tok); } catch (e) {}
+            saveAuth(pw).then(enter);
+          }).catch(function () {
+            err.textContent = 'Galat password — wahi password daalo jo tumne admin panel ke liye set kiya tha.';
+          });
+        });
+      }
     });
     $('#admPw').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('#admLoginBtn').click(); });
 
@@ -151,6 +326,8 @@
       }
       localStorage.removeItem(AUTH_KEY);
       sessionStorage.removeItem(SES_KEY);
+      setSessionPw('');
+      state.token = '';
       resetArmed = false;
       $('#admResetNote').hidden = true;
       this.textContent = 'Password bhool gaye? Panel reset karo';
@@ -877,6 +1054,7 @@
     return state.gh;
   }
   function ghToken() {
+    if (state.token) return state.token;
     var t = $('#ghToken');
     var v = t ? t.value.trim() : '';
     if (!v) {
@@ -887,6 +1065,7 @@
       try { v = (localStorage.getItem(TOKEN_KEY) || '').trim(); } catch (e) { v = ''; }
       if (v && t) t.value = v;
     }
+    if (v) state.token = v;
     return v;
   }
   function ghApi(path, opts) {
@@ -914,9 +1093,9 @@
   /* Turn GitHub's raw error into a plain instruction the admin can act on. */
   function ghExplain(e) {
     var m = (e && e.message) || 'Unknown error';
-    if (e && e.status === 401) return 'GitHub token galat hai ya expire ho gaya hai (GitHub bola: "' + m + '"). Publish tab ke "GitHub Connection" me sahi token dobara daalo, phir Publish karo.';
-    if (e && e.status === 403) return 'Token ko is repo pe likhne ki permission nahi mili (GitHub bola: "' + m + '"). Token me repo "growmark-media" aur permission "Contents: Read and write" hona chahiye — naya token banakar Publish tab me daal do.';
-    if (e && e.status === 404) return 'Repo ya file nahi mili (GitHub bola: "' + m + '"). Publish tab me owner "mrAvi17" aur repo "growmark-media" sahi likha hai, ye check karo.';
+    if (e && e.status === 401) return 'GitHub token expire ho gaya hai ya band (revoke) kar diya gaya hai (GitHub bola: "' + m + '"). Ghabrao mat — neeche "Advanced — Token Badlo" wala hissa khud khul gaya hai: wahan naya token ek baar paste karo, wo tumhare password se lock hokar save ho jayega aur phir kabhi paste nahi karna padega. Phir Publish dobara dabao.';
+    if (e && e.status === 403) return 'Token ko is repo pe likhne ki permission nahi mili (GitHub bola: "' + m + '"). Naye token me repo "growmark-media" aur permission "Contents: Read and write" hona chahiye — neeche khule "Advanced — Token Badlo" me naya token paste karo, phir Publish dobara dabao.';
+    if (e && e.status === 404) return 'Repo ya file nahi mili (GitHub bola: "' + m + '"). Publish tab ke "Advanced — Token Badlo" hisse me owner "mrAvi17" aur repo "growmark-media" sahi likha hai, ye check karo.';
     if (e && e.status === 422) return 'GitHub ne file accept nahi ki (GitHub bola: "' + m + '"). Ek baar page reload karke dobara Publish try karo.';
     return m;
   }
@@ -960,7 +1139,7 @@
       var r2 = new FileReader();
       r2.onload = function () {
         var du = String(r2.result || '');
-        setStatus('Photo panel me lag gayi hai ✓ — "Publish / Submit" dabane par ye GitHub pe chali jayegi. Bas Publish tab me GitHub token daala hona chahiye, warna Publish wahi ruk kar bata dega.', '');
+        setStatus('Photo panel me lag gayi hai ✓ — "Publish / Submit" dabane par ye GitHub pe chali jayegi. Token password se apne aap unlock ho jata hai, kuch paste nahi karna padega.', '');
         done(du);
       };
       r2.readAsDataURL(file);
@@ -978,6 +1157,16 @@
       if (typeof v === 'string' && v.indexOf('data:image/') === 0 && v.indexOf(';base64,') > 0) out.push({ obj: node, key: k, value: v });
       else if (v && typeof v === 'object') findDataUrls(v, out);
     });
+  }
+
+  /* Open the normally-hidden token box — used ONLY when the saved
+     token is missing or GitHub rejected it (expired/revoked). */
+  function openGhAdvanced() {
+    var d = $('#ghAdv');
+    if (!d) return;
+    d.open = true;
+    var tb = $('#ghToken');
+    if (tb) { tb.scrollIntoView({ behavior: 'smooth', block: 'center' }); try { tb.focus({ preventScroll: true }); } catch (e) {} }
   }
 
   var publishing = false;
@@ -998,16 +1187,16 @@
       return;
     }
     if (!token) {
-      var noTok = 'Publish ruk gaya — GitHub token nahi mila. Neeche isi page pe "GitHub Connection" wala hissa hai: wahan token paste karo (paste karte hi is browser me save ho jayega), phir Publish dobara dabao. Tumhare changes panel me safe hain, kuch nahi khoyega.';
+      var noTok = 'Publish ruk gaya — is device pe token unlock nahi ho paya. Neeche "Advanced — Token Badlo" wala hissa khol diya hai: wahan token ek baar paste karo — paste karte hi wo tumhare password se lock hokar save ho jayega, aur uske baad phone ho ya laptop, sirf password chalega, token kabhi paste nahi karna padega. Tumhare changes panel me safe hain, kuch nahi khoyega.';
       plog('❌ ' + noTok, 'bad');
-      showBanner('<b>⚠ Publish nahi ho paya — GitHub token nahi mila.</b><br />Neeche "GitHub Connection" me token paste karo, phir <b>Publish</b> dobara dabao. Changes panel me safe hain.', 'bad');
-      var tokBox = $('#ghToken');
-      if (tokBox) { tokBox.focus(); tokBox.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+      showBanner('<b>⚠ Publish nahi ho paya — token unlock nahi hua.</b><br />Neeche khule hue "Advanced — Token Badlo" me token ek baar paste karo (wo password se lock hokar save ho jayega — phir kisi bhi device pe sirf password chalega), phir <b>Publish</b> dobara dabao. Changes panel me safe hain.', 'bad');
+      openGhAdvanced();
       return;
     }
     if (!gh.owner || !gh.repo) {
-      plog('❌ GitHub owner aur repo ka naam bharna zaroori hai (neeche GitHub Connection me).', 'bad');
-      showBanner('<b>⚠ Publish nahi ho paya.</b><br />Neeche "GitHub Connection" me GitHub username aur repo ka naam bharo, phir Publish dobara dabao.', 'bad');
+      plog('❌ GitHub owner aur repo ka naam bharna zaroori hai (neeche "Advanced — Token Badlo" me).', 'bad');
+      showBanner('<b>⚠ Publish nahi ho paya.</b><br />Neeche "Advanced — Token Badlo" me GitHub username aur repo ka naam bharo, phir Publish dobara dabao.', 'bad');
+      openGhAdvanced();
       return;
     }
     publishing = true;
@@ -1059,6 +1248,7 @@
       var why = ghExplain(e);
       plog('❌ Publish fail ho gaya: ' + why, 'bad');
       showBanner('<b>❌ Publish nahi ho paya.</b><br />' + esc(why) + '<br />Tumhare changes panel me safe hain — theek karke dobara Publish dabao, kuch khoyega nahi.', 'bad');
+      if (e && (e.status === 401 || e.status === 403)) openGhAdvanced();
     }).then(function () {
       publishing = false;
       btns.forEach(function (b) { if (b) { b.disabled = false; if (b.dataset.label) b.textContent = b.dataset.label; } });
@@ -1067,7 +1257,7 @@
 
   /* ---------------- Publish & Settings tab ---------------- */
   function buildPublish(p) {
-    panelHead(p, 'Publish — Changes Live Karo', 'Saare changes ho jayein to neeche wala bada "Publish to Site" button dabao — 1–2 minute me live site pe dikhenge. GitHub connection aur password change bhi yahi neeche hai.');
+    panelHead(p, 'Publish — Changes Live Karo', 'Saare changes ho jayein to neeche wala bada "Publish to Site" button dabao — 1–2 minute me live site pe dikhenge. Connection apne aap password se chalta hai; password change bhi yahi neeche hai.');
     var log = el('div', 'adm-log', 'Publish ka status yahan dikhega.'); log.id = 'pubLog';
     var pubBtn = el('button', 'adm-btn', 'Publish to Site (GitHub)'); pubBtn.type = 'button'; pubBtn.id = 'admPublishMain';
     pubBtn.addEventListener('click', publish);
@@ -1114,8 +1304,11 @@
     p.appendChild(imp);
 
     p.appendChild(el('hr', 'adm-divider'));
-    p.appendChild(el('h3', null, 'GitHub Connection'));
-    p.appendChild(el('p', 'adm-sub', 'Panel changes ko seedha repo me save karta hai. Iske liye ek GitHub token chahiye (free, 2 minute): GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token → Repository access me sirf growmark-media repo chuno → Permissions me "Contents: Read and write" do → token copy karke yahan paste kar do. Token sirf is browser me save hota hai — site ke code ya repo me kabhi nahi jata.'));
+    p.appendChild(el('h3', null, 'Connection — sab apne aap chalta hai'));
+    p.appendChild(el('p', 'adm-sub', 'Tumhe yahan kuch karna hi nahi hai. GitHub token tumhare admin password se lock hokar save hai — phone ho ya laptop, bas password daalo, panel khud token unlock kar lega aur Publish chal jayega. Token paste karne wala step roz ke kaam me hai hi nahi.'));
+    var ghAdv = el('details', 'adm-adv'); ghAdv.id = 'ghAdv';
+    ghAdv.appendChild(el('summary', null, 'Advanced — Token Badlo (sirf us din kholo jab token expire ho jaye)'));
+    ghAdv.appendChild(el('p', 'adm-sub', 'Ye hissa sirf tab chahiye jab GitHub token expire ya revoke ho jaye — us din Publish pe laal message ayega aur ye hissa khud khul jayega. Naya token aise banao (2 minute): GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token → Repository access me sirf growmark-media repo chuno → Permissions me "Contents: Read and write" do → token copy karke neeche ek baar paste kar do. Paste karte hi wo tumhare password se lock hokar save ho jayega — phir har device pe sirf password chalega, token dobara kabhi nahi daalna padega. Token ka plaintext site ke code me kabhi nahi likha jata — repo me sirf password-locked (encrypted) copy rehti hai.'));
     function ghField(id, label, val, hint) {
       var inp = el('input'); inp.type = 'text'; inp.id = id; inp.value = val || '';
       inp.addEventListener('input', ghSettingsFromUI);
@@ -1126,26 +1319,39 @@
     g2.appendChild(ghField('ghRepo', 'Repo ka naam', state.gh.repo));
     g2.appendChild(ghField('ghBranch', 'Branch', state.gh.branch));
     g2.appendChild(ghField('ghPath', 'content.json ka path (repo ke andar)', state.gh.path));
-    p.appendChild(g2);
+    ghAdv.appendChild(g2);
     var tok = el('input'); tok.type = 'password'; tok.id = 'ghToken'; tok.autocomplete = 'off';
     tok.placeholder = 'github_pat_… ya ghp_…';
-    tok.value = localStorage.getItem(TOKEN_KEY) || '';
-    p.appendChild(fieldWrap('GitHub token', tok, 'Token yahan paste karte hi is browser me apne aap save ho jayega — har baar daalne ki zaroorat nahi, aur Publish kabhi "token nahi mila" par nahi rukega.'));
+    tok.value = state.token || localStorage.getItem(TOKEN_KEY) || '';
+    ghAdv.appendChild(fieldWrap('GitHub token (sirf expire hone par)', tok, 'Naya token yahan ek baar paste karo — wo is browser me save hoga AUR tumhare password se lock hokar repo me bhi save ho jayega, taaki har device pe sirf password se kaam chale.'));
     /* Token ALWAYS persists once entered. (The old ON/OFF switch could
        silently wipe the saved token, after which every photo upload
        and every Publish failed with a token error.) Forgetting the
        token is now one explicit button instead. */
     tok.addEventListener('input', function () {
       var v = tok.value.trim();
-      try { if (v) localStorage.setItem(TOKEN_KEY, v); } catch (e) {}
+      try { if (v) { localStorage.setItem(TOKEN_KEY, v); state.token = v; } } catch (e) {}
+    });
+    /* A freshly pasted token is immediately re-locked with the admin
+       password into the repo vault — one paste, every device done. */
+    tok.addEventListener('change', function () {
+      var v = tok.value.trim();
+      var pw = getSessionPw();
+      if (v && pw) {
+        saveVaultToRepo(v, pw).then(function (ok) {
+          if (ok) setStatus('Naya token password se lock hokar save ho gaya ✓ — ab phone ho ya laptop, sirf password chalega, token kabhi paste nahi karna padega.', 'ok');
+        });
+      }
     });
     var forgetBtn = el('button', 'adm-btn ghost small', 'Token is browser se hatao'); forgetBtn.type = 'button';
     forgetBtn.addEventListener('click', function () {
       try { localStorage.removeItem(TOKEN_KEY); } catch (e) {}
+      state.token = '';
       tok.value = '';
-      setStatus('Token is browser se hata diya gaya. Publish karne se pehle token dobara daalna hoga.', 'ok');
+      setStatus('Token is browser se hata diya gaya. Password-locked copy repo me hai — agle login pe password se wapas unlock ho jayega.', 'ok');
     });
-    p.appendChild(el('div', 'adm-actions')).appendChild(forgetBtn);
+    var fActs = el('div', 'adm-actions'); fActs.appendChild(forgetBtn);
+    ghAdv.appendChild(fActs);
     var testBtn = el('button', 'adm-btn ghost small', 'Connection Test Karo'); testBtn.type = 'button';
     testBtn.addEventListener('click', function () {
       var gh = ghSettingsFromUI();
@@ -1155,7 +1361,9 @@
         .then(function (repo) { setStatus('Connection sahi hai — repo mila: ' + repo.full_name + ' (default branch: ' + repo.default_branch + '). Ab Publish kar sakte ho.', 'ok'); })
         .catch(function (e) { setStatus('Connection fail: ' + ghExplain(e), 'bad'); showBanner('<b>❌ Connection fail.</b><br />' + esc(ghExplain(e)), 'bad'); });
     });
-    p.appendChild(el('div', 'adm-actions')).appendChild(testBtn);
+    var tActs = el('div', 'adm-actions'); tActs.appendChild(testBtn);
+    ghAdv.appendChild(tActs);
+    p.appendChild(ghAdv);
 
     p.appendChild(el('hr', 'adm-divider'));
     p.appendChild(el('h3', null, 'Preview — changes pehle yahin dekho'));
@@ -1188,9 +1396,24 @@
       if (newPw.value !== newPw2.value) { pwMsg.textContent = 'Naye password match nahi ho rahe.'; pwMsg.className = 'adm-err'; return; }
       checkPw(oldPw.value).then(function (ok) {
         if (!ok) { pwMsg.textContent = 'Purana password galat hai.'; pwMsg.className = 'adm-err'; return; }
-        saveAuth(newPw.value).then(function () {
+        var np = newPw.value;
+        saveAuth(np).then(function () {
+          /* The token vault is locked with the password — re-lock it
+             with the NEW password so every device keeps working with
+             password-only login. */
+          var tokNow = state.token || '';
+          if (!tokNow) { try { tokNow = (localStorage.getItem(TOKEN_KEY) || '').trim(); } catch (e) {} }
+          setSessionPw(np);
           oldPw.value = ''; newPw.value = ''; newPw2.value = '';
-          pwMsg.textContent = 'Password badal gaya — agli baar naye password se login hoga.';
+          if (tokNow) {
+            saveVaultToRepo(tokNow, np).then(function (saved) {
+              pwMsg.textContent = saved
+                ? 'Password badal gaya — aur token bhi naye password se lock karke save ho gaya hai. Ab har device (phone/laptop) pe naye password se panel khulega, token kabhi nahi daalna padega.'
+                : 'Password badal gaya — agli baar naye password se login hoga.';
+            });
+          } else {
+            pwMsg.textContent = 'Password badal gaya — agli baar naye password se login hoga.';
+          }
         });
       });
     });
@@ -1214,12 +1437,15 @@
   var logoutBtn = $('#admLogout');
   if (logoutBtn) logoutBtn.addEventListener('click', function () {
     sessionStorage.removeItem(SES_KEY);
+    setSessionPw('');
+    state.token = '';
     state.built = false;
     $('#admApp').hidden = true;
     $('#admAuth').hidden = false;
     $('#admLogin').hidden = false;
     $('#admSetup').hidden = true;
     window.scrollTo(0, 0);
+    initAuth();
   });
 
   /* ---------------- Go ---------------- */
