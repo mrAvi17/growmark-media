@@ -547,7 +547,7 @@
   ],
   "socialCards": [
     {
-      "type": "art",
+      "type": "media",
       "av": "DG",
       "name": "Desi Ghee",
       "label": "Product Post",
@@ -556,7 +556,8 @@
       "artTitle": "A2 Desi Gir Cow Ghee",
       "artSub": "Bilona-made · Danedar · Farm to home",
       "offer": "SWIPE — CAROUSEL 1/4",
-      "captionHtml": "<b>desi.ghee</b> Carousel series for a ghee packaging design — jar hero, bilona process, benefits, order CTA."
+      "captionHtml": "<b>desi.ghee</b> Carousel series for a ghee packaging design — jar hero, bilona process, benefits, order CTA.",
+      "image": "assets/uploads/1796059529161-1000016252.jpg"
     },
     {
       "type": "art",
