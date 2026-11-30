@@ -1306,6 +1306,104 @@
       @media print {
         .js .reveal { opacity: 1 !important; transform: none !important; }
       }
+
+      /* ============================================================
+         RESTORE v26 — looping button animations are BACK, as the
+         owner asked. The v23 fix switched every button fill to
+         hover-only and hid the tap-hand; that made the whole page
+         feel static. This block re-enables the original 5.17s
+         loop system on EVERY button, while keeping v23's other
+         fixes (dark-section patterns, content layering, no text
+         sliding under boxes, once-only scroll reveals):
+         · Pill buttons (.btn / .filter-btn / .rail-btn / the
+           "What do you need?" .cs-btn): the rotating wave
+           fill-sweep runs in a loop again, staggered per button
+           via --wd (set in JS) so they never sweep in sync.
+         · Light buttons flip their label colour in sync with the
+           wave (textFlipDark) so the text stays readable through
+           the whole cycle — white while the orange wave covers,
+           dark while it is away. Labels also sit on .btn-txt /
+           z-index 2, above the fill layer.
+         · Round icon buttons — the floating Instagram / WhatsApp
+           / Call stack AND the footer socials (Instagram,
+           WhatsApp, phone, email): the liquid fill-rise runs in
+           a loop again, icons stay on z-index 2 above it.
+         · The little tap-hand cursor glides in, taps and glides
+           out on the same 5.17s loop on every button.
+         · Hero copy resumes its gentle looping drift after its
+           entrance, and cards resume their soft glow breathing.
+         Nav links stay excluded from fills, exactly as before —
+         their icons/labels are never covered.
+         ============================================================ */
+
+      /* --- Pill buttons: looping wave fill-sweep restored --- */
+      .btn::before, .filter-btn::before, .rail-btn::before {
+        animation: waveSweep 5.17s ease-in-out infinite !important;
+        animation-delay: var(--wd, 0s) !important;
+        transition: none !important;
+      }
+      /* Label colour flips in sync with the wave (light buttons) */
+      .btn-ghost-light, .filter-btn, .why-band .btn {
+        animation: textFlipDark 5.17s ease-in-out infinite !important;
+        animation-delay: var(--wd, 0s) !important;
+      }
+      /* Active filter pill keeps white text throughout — its base is
+         already black, so the dark-to-white flip does not apply to it;
+         its orange wave loop above still runs. */
+      .filter-btn.active { animation: none !important; color: #fff !important; }
+      /* The custom dropdown button joins the loop system too */
+      .cs-btn { position: relative; overflow: hidden; isolation: isolate; }
+      .cs-btn::before {
+        content: ""; position: absolute; left: -15%; top: 0; width: 130%; height: 260%;
+        border-radius: 38% 42% 45% 40% / 42% 45% 40% 44%;
+        background: var(--orange); z-index: 0; pointer-events: none;
+        transform: translateY(103%) rotate(0deg);
+        animation: waveSweep 5.17s ease-in-out infinite; animation-delay: var(--wd, 0s);
+      }
+      .cs-btn > * { position: relative; z-index: 2; }
+      .cs-btn:hover, .cs-btn:focus-visible { color: #fff; }
+
+      /* --- Round icon buttons: looping liquid fill-rise restored ---
+         Floating CTA stack (Instagram / WhatsApp / Call) and the
+         footer social buttons (Instagram / WhatsApp / phone / email). */
+      .fcta::before, .socials a::before {
+        animation: fillRise 5.17s ease-in-out infinite !important;
+        animation-delay: var(--wd, 0s) !important;
+      }
+      /* Footer socials get the same orange fill the floating stack
+         gets in dark, so the loop reads clearly on their dark tile */
+      .socials a::before { background: var(--orange); }
+      /* WhatsApp floating button keeps its expanding pulse ring on
+         top of the restored fill loop */
+      .fcta.wa::after { animation: waPulse 2.2s ease-out infinite !important; }
+
+      /* --- Tap-hand cursor: back on every button, looping --- */
+      .tap-hand { display: block !important; animation: tapLoop 5.17s ease-in-out infinite !important; animation-delay: var(--wd, 0s) !important; }
+      .nav-link .tap-hand { display: none !important; }
+      .socials a .tap-hand { width: 15px; height: 15px; right: 2px; bottom: 2px; }
+      .cs-btn .tap-hand { display: none !important; }
+
+      /* --- Hero drift + card glow loops restored --- */
+      .hero .anim {
+        animation: heroIn 1.05s cubic-bezier(.22,.7,.25,1) both, heroDrift 8.5s ease-in-out infinite !important;
+        animation-delay: var(--ad, 0s), calc(var(--ad, 0s) + 1.2s) !important;
+      }
+      .svc-card, .why-card, .value-card, .brand-tile, .work-card {
+        animation: cardGlow 7.5s ease-in-out infinite alternate !important;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .btn::before, .filter-btn::before, .rail-btn::before, .cs-btn::before,
+        .fcta::before, .socials a::before,
+        .btn-ghost-light, .filter-btn, .why-band .btn,
+        .hero .anim, .svc-card, .why-card, .value-card, .brand-tile, .work-card { animation: none !important; }
+        .tap-hand { display: none !important; }
+      }
+      @media print {
+        .tap-hand { display: none !important; }
+        .btn::before, .filter-btn::before, .rail-btn::before, .cs-btn::before,
+        .fcta::before, .socials a::before { animation: none !important; }
+      }
     </style>
   </head>
   <body class="preloading">
@@ -2866,11 +2964,18 @@
       })();
     </script>
     <script>
-      // Buttons — wrap bare text in .btn-txt so the label always renders
-      // ABOVE the button's hover fill layer and can never be covered by it.
-      // (The old looping wave + tap-hand overlay that kept sweeping over
-      // and hiding button text has been removed — fills are hover-only now.)
+      // Buttons — looping wave / fill-rise system (restored per owner):
+      // 1) Wrap bare text in .btn-txt so the label always renders ABOVE
+      //    the button's looping fill layer (z-index 2).
+      // 2) Stagger every animated button's phase via --wd so the waves,
+      //    fill-rises and tap-hands never sweep in sync across the page.
+      //    Covers .btn, .filter-btn, .rail-btn, the dropdown .cs-btn,
+      //    the floating .fcta stack and the footer .socials buttons.
+      // 3) Add the little tap-hand cursor to every button — it glides
+      //    in, taps and glides out on the same 5.17s loop (CSS tapLoop).
+      //    Nav links are excluded, as before.
       (function () {
+        var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         document.querySelectorAll('.btn, .filter-btn').forEach(function (el) {
           Array.prototype.slice.call(el.childNodes).forEach(function (node) {
             if (node.nodeType === 3 && node.textContent.trim()) {
@@ -2880,6 +2985,20 @@
               el.replaceChild(s, node);
             }
           });
+        });
+        var HAND = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="9" cy="9" r="5.5" fill="rgba(255,255,255,.28)"/><path d="M5.5 3.5 18 10.2l-6.8 1.6L8.4 18.6z" fill="#fff" stroke="rgba(10,10,11,.65)" stroke-width="1.3" stroke-linejoin="round"/></svg>';
+        var all = document.querySelectorAll('.btn, .filter-btn, .rail-btn, .fcta, .socials a, .cs-btn');
+        all.forEach(function (el, i) {
+          el.style.setProperty('--wd', ((i % 7) * 0.62).toFixed(2) + 's');
+        });
+        if (reduce) return;
+        document.querySelectorAll('.btn, .filter-btn, .rail-btn, .fcta, .socials a').forEach(function (el) {
+          if (el.querySelector('.tap-hand')) return;
+          var h = document.createElement('span');
+          h.className = 'tap-hand';
+          h.setAttribute('aria-hidden', 'true');
+          h.innerHTML = HAND;
+          el.appendChild(h);
         });
       })();
     </script>
