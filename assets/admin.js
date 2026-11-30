@@ -93,9 +93,19 @@
       localStorage.setItem(AUTH_KEY, JSON.stringify({ salt: salt, hash: hash }));
     });
   }
+  function fnvHash(str) {
+    var h = 0x811c9dc5;
+    for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = (h * 0x01000193) >>> 0; }
+    return 'fnv' + h.toString(16);
+  }
   function checkPw(pw) {
     var a = getAuth();
     if (!a) return Promise.resolve(false);
+    /* Accept BOTH hash styles: the saved hash may have been created
+       with crypto.subtle (HTTPS) on one device/context and the FNV
+       fallback in another — checking only one made the CORRECT
+       password fail on some laptops/PCs. */
+    if (a.hash === fnvHash(a.salt + '::' + pw)) return Promise.resolve(true);
     return sha256(a.salt + '::' + pw).then(function (h) { return h === a.hash; });
   }
 
@@ -141,8 +151,8 @@
       return crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64decode(cfg.iv) }, key, b64decode(cfg.data));
     }).then(function (buf) { return new TextDecoder().decode(buf); });
   }
-  function fetchVault() {
-    if (vaultFetched) return Promise.resolve(vaultCfg);
+  function fetchVault(force) {
+    if (vaultFetched && !force) return Promise.resolve(vaultCfg);
     return fetch(VAULT_URL, { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .catch(function () { return null; })
@@ -185,46 +195,64 @@
         .catch(function () { return false; });
     }).catch(function () { return false; });
   }
-  /* After unlock, get a working token WITHOUT asking the user:
-     1) A token saved in THIS browser wins (it may have been pasted
-        newer) — and is silently re-encrypted into the repo vault so
-        every other device gets it too (the migration).
-     2) Otherwise decrypt the repo vault with the session password —
-        this is what makes a brand-new phone work with password only. */
-  var resolving = false;
-  function resolveToken() {
-    var pw = getSessionPw();
-    if (!pw || resolving || !cryptoOK()) return;
-    resolving = true;
+  /* Get a working token WITHOUT ever asking the user to paste one.
+     Returns a Promise for the token ('' agar sach me na mile).
+     Order:
+     1) Token already in memory / saved in THIS browser — use it, and
+        HEAL the repo vault: agar vault kisi purane password se lock
+        hai (password kisi doosre device pe badla gaya tha) to use
+        current password se dobara lock kar do, taaki baaki devices
+        pe bhi wahi current password chale.
+     2) Warna repo vault ko current password se kholo — vault hamesha
+        FRESH fetch hota hai, taaki kisi doosre device ne use abhi
+        dobara lock kiya ho to purani cached copy se fail na ho.
+     Publish isi function ka wait karta hai — pehle Publish turant
+     check karke "token unlock nahi ho paya" pe ruk jata tha, chahe
+     unlock bas chal hi raha ho. */
+  var tokenPromise = null;
+  function ensureToken() {
+    if (state.token) return Promise.resolve(state.token);
     var localTok = '';
     try { localTok = (localStorage.getItem(TOKEN_KEY) || '').trim(); } catch (e) {}
-    fetchVault().then(function (cfg) {
-      var chain;
+    if (localTok) state.token = localTok;
+    if (tokenPromise) return tokenPromise;
+    var pw = getSessionPw();
+    tokenPromise = (function () {
       if (localTok) {
-        state.token = localTok;
-        if (cfg) {
-          chain = decryptToken(pw, cfg).then(function (vt) {
-            return vt === localTok ? true : saveVaultToRepo(localTok, pw);
-          }).catch(function () { return saveVaultToRepo(localTok, pw); });
-        } else {
-          chain = saveVaultToRepo(localTok, pw);
-        }
-      } else if (cfg) {
-        chain = decryptToken(pw, cfg).then(function (vt) {
+        if (!pw || !cryptoOK()) return Promise.resolve(localTok);
+        return fetchVault().then(function (cfg) {
+          if (!cfg) return saveVaultToRepo(localTok, pw).then(function () { return localTok; });
+          return decryptToken(pw, cfg).then(function (vt) {
+            return vt === localTok ? localTok : saveVaultToRepo(localTok, pw).then(function () { return localTok; });
+          }).catch(function () {
+            /* Vault purane password se lock hai — is device ke saved
+               token se use CURRENT password se dobara lock kar do.
+               Yahi woh heal hai jisse phone ka naya password har
+               device pe chalne lagta hai. */
+            return saveVaultToRepo(localTok, pw).then(function () { return localTok; });
+          });
+        }).catch(function () { return localTok; });
+      }
+      if (!pw || !cryptoOK()) return Promise.resolve('');
+      return fetchVault(true).then(function (cfg) {
+        if (!cfg) return '';
+        return decryptToken(pw, cfg).then(function (vt) {
           state.token = vt;
           try { localStorage.setItem(TOKEN_KEY, vt); } catch (e) {}
           var box = $('#ghToken'); if (box && !box.value) box.value = vt;
-          return true;
-        }).catch(function () {
-          state.token = '';
-          setStatus('Is password se saved token unlock nahi hua. Agar tumne password kisi doosre device pe badla tha, to wahi naya password yahan daalo. Token expire ho gaya ho to Publish tab ke "Advanced — Token Badlo" hisse me naya token daalne ka simple option hai.', 'bad');
-          return false;
-        });
-      } else {
-        chain = Promise.resolve(false);
+          return vt;
+        }).catch(function () { return ''; });
+      }).catch(function () { return ''; });
+    })();
+    tokenPromise.then(function () { tokenPromise = null; }, function () { tokenPromise = null; });
+    return tokenPromise;
+  }
+  function resolveToken() {
+    ensureToken().then(function (tok) {
+      if (!tok && getSessionPw()) {
+        setStatus('Token abhi unlock nahi hua — lagta hai token purane password se lock hai (password kisi doosre device pe badla gaya tha). Publish dabane par panel ek baar phir koshish karega. Agar phir bhi na ho, to laptop/PC pe panel khol ke current password se login karo — wahan saved token se sab khud sync ho jayega, token paste nahi karna padega.', 'bad');
       }
-      return chain;
-    }).then(function () { resolving = false; }, function () { resolving = false; });
+    });
   }
 
   /* ---------------- Routing ---------------- */
@@ -243,6 +271,51 @@
     }
   }
   window.addEventListener('hashchange', route);
+
+  /* ---------------- Password Show/Hide (eye) buttons ----------------
+     Har password box ke andar bada "Show / Hide" button: click karne
+     se password saaf dikhta hai taaki typing ki galti (capital letter,
+     number) turant pakdi jaye — phone aur laptop dono pe. */
+  var EYE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+  function wireEye(btn, inp) {
+    if (!btn || !inp || btn.dataset.wired) return;
+    btn.dataset.wired = '1';
+    btn.addEventListener('click', function () {
+      var show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+      btn.setAttribute('aria-label', show ? 'Password chhupao' : 'Password dikhao');
+      var t = btn.querySelector('span');
+      if (t) t.textContent = show ? 'Hide' : 'Show';
+      try { inp.focus(); } catch (e) {}
+    });
+  }
+  function attachEye(inp) {
+    if (!inp || inp.dataset.eye) return null;
+    inp.dataset.eye = '1';
+    var parent = inp.parentNode;
+    if (!parent) return null;
+    var wrap = document.createElement('div');
+    wrap.className = 'adm-pw-wrap';
+    parent.insertBefore(wrap, inp);
+    wrap.appendChild(inp);
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'adm-eye';
+    btn.setAttribute('aria-pressed', 'false');
+    btn.setAttribute('aria-label', 'Password dikhao');
+    btn.innerHTML = EYE_SVG + '<span>Show</span>';
+    wrap.appendChild(btn);
+    wireEye(btn, inp);
+    return btn;
+  }
+  function wireStaticEyes() {
+    $$('.adm-eye').forEach(function (btn) {
+      var wrap = btn.closest ? btn.closest('.adm-pw-wrap') : null;
+      var inp = wrap ? wrap.querySelector('input') : null;
+      wireEye(btn, inp);
+    });
+  }
 
   /* ---------------- Auth screens ---------------- */
   var authReady = false;
@@ -264,25 +337,111 @@
     if (authReady) return;
     authReady = true;
 
+    wireStaticEyes();
+    var capsHint = $('#admCapsHint');
+    if (capsHint) {
+      $('#admPw').addEventListener('keyup', function (e) {
+        var on = false;
+        try { on = !!(e.getModifierState && e.getModifierState('CapsLock')); } catch (err) {}
+        capsHint.classList.toggle('on', on);
+      });
+    }
+
     $('#admSetupBtn').addEventListener('click', function () {
       var pw = $('#admNewPw').value, pw2 = $('#admNewPw2').value, err = $('#admSetupErr');
+      var sBtn = $('#admSetupBtn');
       err.textContent = '';
       if (!pw || pw.length < 6) { err.textContent = 'Password kam se kam 6 characters ka rakho.'; return; }
       if (pw !== pw2) { err.textContent = 'Dono password same nahi hain — dobara check karo.'; return; }
-      saveAuth(pw).then(function () {
-        setSessionPw(pw);
-        sessionStorage.setItem(SES_KEY, '1');
-        showApp();
-        resolveToken();
+      /* GUARD: Panel pehle se set hai (repo me password-locked token
+         vault hai) to naya alag password BANANE hi mat do — yahi woh
+         raste tha jisse phone pe naya local password ban gaya aur
+         vault purane password pe reh gaya, phir har Publish "token
+         unlock nahi ho paya" pe rukta raha. Vault hai to password
+         usi se verify hoga; is device pe saved token ho to usi se
+         vault naye password se dobara lock (recovery heal) hoga. */
+      sBtn.disabled = true;
+      fetchVault(true).then(function (cfg) {
+        var lt = '';
+        try { lt = (localStorage.getItem(TOKEN_KEY) || '').trim(); } catch (e) {}
+        function finish(heal) {
+          saveAuth(pw).then(function () {
+            setSessionPw(pw);
+            sessionStorage.setItem(SES_KEY, '1');
+            sBtn.disabled = false;
+            showApp();
+            if (heal && lt) {
+              state.token = lt;
+              saveVaultToRepo(lt, pw).then(function () { resolveToken(); });
+            } else {
+              resolveToken();
+            }
+          });
+        }
+        if (!cfg) { finish(false); return; }
+        if (!cryptoOK()) {
+          sBtn.disabled = false;
+          err.textContent = 'Is browser me secure connection (HTTPS) nahi mil raha, isliye saved token check nahi ho paya. Site ko https://growmarkmedia.in se kholo aur dobara try karo.';
+          return;
+        }
+        decryptToken(pw, cfg).then(function (tok) {
+          state.token = tok;
+          try { localStorage.setItem(TOKEN_KEY, tok); } catch (e) {}
+          finish(false);
+        }).catch(function () {
+          if (lt) { finish(true); return; }
+          sBtn.disabled = false;
+          $('#admSetup').hidden = true;
+          $('#admLogin').hidden = false;
+          $('#admLoginErr').textContent = 'Panel pehle se set hai aur ye password usse match nahi hua — isliye naya password nahi banaya gaya (warna token phir lock ho jata). Wahi purana password daalo jo pehle set tha. Agar password kisi doosre device pe badla tha, to laptop/PC pe panel kholo — login fail hone par wahan "Panel Theek Karo" wala recovery button milega, usse sab sync ho jayega, token paste nahi karna padega.';
+        });
       });
     });
     [$('#admNewPw'), $('#admNewPw2')].forEach(function (inp) {
       inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') $('#admSetupBtn').click(); });
     });
 
+    /* Recovery tabhi dikhao jab is device pe saved token ho: woh
+       token hi woh chaabi hai jisse bina token paste kiye password
+       sync aur vault re-lock ho sakta hai (khaas karke laptop pe,
+       jahan panel pehle chala tha). */
+    function maybeShowRecovery() {
+      var lt = '';
+      try { lt = (localStorage.getItem(TOKEN_KEY) || '').trim(); } catch (e) {}
+      var box = $('#admRecover');
+      if (box && lt) box.hidden = false;
+    }
+    var recBtn = $('#admRecoverBtn');
+    if (recBtn) recBtn.addEventListener('click', function () {
+      var pw2 = $('#admPw').value, rerr = $('#admRecoverErr');
+      if (rerr) rerr.textContent = '';
+      if (!pw2 || pw2.length < 6) { if (rerr) rerr.textContent = 'Pehle upar apna naya (current) admin password daalo — kam se kam 6 characters — phir ye button dabao.'; return; }
+      var lt = '';
+      try { lt = (localStorage.getItem(TOKEN_KEY) || '').trim(); } catch (e) {}
+      if (!lt) { if (rerr) rerr.textContent = 'Is device pe saved token nahi mila — recovery sirf us laptop/PC se hogi jahan panel pehle chala tha.'; return; }
+      recBtn.disabled = true;
+      saveAuth(pw2).then(function () {
+        state.token = lt;
+        setSessionPw(pw2);
+        return saveVaultToRepo(lt, pw2);
+      }).then(function (saved) {
+        recBtn.disabled = false;
+        sessionStorage.setItem(SES_KEY, '1');
+        $('#admPw').value = '';
+        var rb = $('#admRecover'); if (rb) rb.hidden = true;
+        showApp();
+        resolveToken();
+        setStatus(saved
+          ? 'Panel theek ho gaya ✓ — password sync ho gaya hai aur token naye password se lock karke save ho gaya. Ab phone pe bhi yahi password chalega aur Publish seedha hoga.'
+          : 'Panel khul gaya hai — is device pe Publish chalega. Token ko naye password se lock karna abhi nahi ho paya (internet/GitHub check karo) — ek baar Publish try karo, panel dobara koshish karega.', saved ? 'ok' : '');
+      });
+    });
+
     $('#admLoginBtn').addEventListener('click', function () {
       var pw = $('#admPw').value, err = $('#admLoginErr');
       err.textContent = '';
+      var rb0 = $('#admRecover'); if (rb0) rb0.hidden = true;
+      var re0 = $('#admRecoverErr'); if (re0) re0.textContent = '';
       function enter() {
         setSessionPw(pw);
         sessionStorage.setItem(SES_KEY, '1');
@@ -290,18 +449,22 @@
         showApp();
         resolveToken();
       }
-      if (getAuth()) {
-        checkPw(pw).then(function (ok) {
-          if (ok) enter();
-          else err.textContent = 'Galat password — dobara try karo.';
-        });
-      } else {
-        /* No local password on this device: the password is right
-           if it decrypts the token vault from the repo. On success
-           we also remember the password hash on this device. */
-        fetchVault().then(function (cfg) {
+      /* Pehle is browser ka saved password check karo. Woh fail ho
+         to turant repo wale password-locked vault se bhi check karo:
+         password kisi doosre device (phone) pe badla/set hua ho to
+         laptop ka purana saved hash use reject kar deta tha — yahi
+         "laptop/PC pe panel nahi khul raha" wali gadbad thi. Vault
+         se khul jaye to is browser ka hash bhi usi password se
+         sync ho jata hai, agli baar seedha khulega. */
+      function tryVault() {
+        fetchVault(true).then(function (cfg) {
           if (!cfg || !cryptoOK()) {
-            err.textContent = 'Is browser me abhi koi password set nahi hai — neeche wala "Panel reset karo" dabakar naya password set karo.';
+            if (getAuth()) {
+              err.textContent = 'Galat password — dobara try karo. Dhyan do: password case-sensitive hai (capital / small letter bilkul waisa hi jaise set kiya tha), aur Caps Lock check kar lo. Password dekhne ke liye upar wala "Show" button dabao.';
+            } else {
+              err.textContent = 'Is browser me abhi koi password set nahi hai — neeche wala "Panel reset karo" dabakar naya password set karo.';
+            }
+            maybeShowRecovery();
             return;
           }
           decryptToken(pw, cfg).then(function (tok) {
@@ -309,9 +472,18 @@
             try { localStorage.setItem(TOKEN_KEY, tok); } catch (e) {}
             saveAuth(pw).then(enter);
           }).catch(function () {
-            err.textContent = 'Galat password — wahi password daalo jo tumne admin panel ke liye set kiya tha.';
+            err.textContent = 'Galat password — wahi password daalo jo tumne admin panel ke liye set kiya tha. "Show" button dabakar password dekh lo ki sahi type hua hai, aur Caps Lock bhi check kar lo.';
+            maybeShowRecovery();
           });
         });
+      }
+      if (getAuth()) {
+        checkPw(pw).then(function (ok) {
+          if (ok) enter();
+          else tryVault();
+        });
+      } else {
+        tryVault();
       }
     });
     $('#admPw').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('#admLoginBtn').click(); });
@@ -1170,7 +1342,28 @@
   }
 
   var publishing = false;
+  /* Publish pehle token unlock ka WAIT karta hai (ensureToken) —
+     pehle woh turant check karke fail ho jata tha, chahe unlock bas
+     ho hi raha ho, aur user ko Advanced me token paste karne bhej
+     deta tha. Ab: unlock try karo → mile to seedha publish; na mile
+     to saaf wajah + laptop-recovery ka rasta, token-paste ka koi
+     jhanjhat nahi. */
   function publish() {
+    if (publishing) return;
+    switchTab(TABS.length - 1);
+    if (!state.content) {
+      showBanner('<b>Ek minute ruko…</b> Panel ka content abhi load ho raha hai. 2–3 second ruk kar dobara Publish dabao.', 'bad');
+      return;
+    }
+    publishing = true;
+    setStatus('Token unlock ho raha hai — ek moment, phir Publish chalega…', '');
+    showBanner('<b>Ek moment…</b> Pehle token tumhare password se unlock ho raha hai, phir Publish chalega. Page band mat karo.', 'work');
+    ensureToken().then(function () {
+      publishing = false;
+      doPublish();
+    });
+  }
+  function doPublish() {
     if (publishing) return;
     var gh = ghSettingsFromUI();
     var token = ghToken();
@@ -1187,10 +1380,14 @@
       return;
     }
     if (!token) {
-      var noTok = 'Publish ruk gaya — is device pe token unlock nahi ho paya. Neeche "Advanced — Token Badlo" wala hissa khol diya hai: wahan token ek baar paste karo — paste karte hi wo tumhare password se lock hokar save ho jayega, aur uske baad phone ho ya laptop, sirf password chalega, token kabhi paste nahi karna padega. Tumhare changes panel me safe hain, kuch nahi khoyega.';
+      /* Token sach me unlock nahi hua — matlab vault kisi purane
+         password se lock hai aur is device pe saved token bhi nahi
+         hai. Token PASTE karne ko NAHI kahenge (user ko wahi sabse
+         zyada pareshan karta tha). Saaf recovery: jis device pe
+         saved token hai (laptop) wahan ek baar sync karo. */
+      var noTok = 'Publish ruk gaya — is device pe token unlock nahi ho paya, kyunki token purane password se lock hai (lagta hai password kisi doosre device pe badla gaya tha). Token paste NAHI karna hai. Theek karne ka tareeka: (1) Laptop/PC pe growmarkmedia.in/admin kholo, (2) apna current (naya) password daalo — agar login na ho to wahan dikhne wala "Panel Theek Karo" recovery button dabao, panel saved token se sab sync kar dega aur token naye password se dobara lock ho jayega, (3) phir is phone pe wapas aakar Publish dobara dabao. Tumhare changes panel me safe hain, kuch nahi khoyega.';
       plog('❌ ' + noTok, 'bad');
-      showBanner('<b>⚠ Publish nahi ho paya — token unlock nahi hua.</b><br />Neeche khule hue "Advanced — Token Badlo" me token ek baar paste karo (wo password se lock hokar save ho jayega — phir kisi bhi device pe sirf password chalega), phir <b>Publish</b> dobara dabao. Changes panel me safe hain.', 'bad');
-      openGhAdvanced();
+      showBanner('<b>⚠ Publish nahi ho paya — token purane password se lock hai.</b><br />Token paste <b>nahi</b> karna hai. Laptop/PC pe panel khol ke current password se ek baar login karo (login na ho to wahan wala <b>"Panel Theek Karo"</b> recovery button dabao) — token naye password se lock ho jayega. Phir yahan wapas aakar <b>Publish</b> dobara dabao. Changes panel me safe hain.', 'bad');
       return;
     }
     if (!gh.owner || !gh.repo) {
@@ -1388,31 +1585,70 @@
     g3.appendChild(fieldWrap('Naya password', newPw));
     g3.appendChild(fieldWrap('Naya password (dobara)', newPw2));
     p.appendChild(g3);
+    attachEye(oldPw); attachEye(newPw); attachEye(newPw2);
     var pwBtn = el('button', 'adm-btn ghost small', 'Password Badlo'); pwBtn.type = 'button';
     var pwMsg = el('p', 'adm-ok', '');
     pwBtn.addEventListener('click', function () {
       pwMsg.textContent = ''; pwMsg.className = 'adm-ok';
       if (!newPw.value || newPw.value.length < 6) { pwMsg.textContent = 'Naya password kam se kam 6 characters ka rakho.'; pwMsg.className = 'adm-err'; return; }
       if (newPw.value !== newPw2.value) { pwMsg.textContent = 'Naye password match nahi ho rahe.'; pwMsg.className = 'adm-err'; return; }
-      checkPw(oldPw.value).then(function (ok) {
-        if (!ok) { pwMsg.textContent = 'Purana password galat hai.'; pwMsg.className = 'adm-err'; return; }
-        var np = newPw.value;
-        saveAuth(np).then(function () {
-          /* The token vault is locked with the password — re-lock it
-             with the NEW password so every device keeps working with
-             password-only login. */
-          var tokNow = state.token || '';
-          if (!tokNow) { try { tokNow = (localStorage.getItem(TOKEN_KEY) || '').trim(); } catch (e) {} }
-          setSessionPw(np);
+      var op = oldPw.value, np = newPw.value;
+      pwBtn.disabled = true;
+      /* Purana password DO jagah se verify karo — is browser ka local
+         hash, ya repo vault ko usi password se khol ke. Kisi ek device
+         ka local hash purana (stale) reh gaya ho to bhi sahi purana
+         password reject nahi hoga. */
+      checkPw(op).then(function (localOk) {
+        if (localOk) return true;
+        return fetchVault(true).then(function (cfg) {
+          if (!cfg || !cryptoOK()) return false;
+          return decryptToken(op, cfg).then(function (tok) {
+            if (tok && !state.token) { state.token = tok; try { localStorage.setItem(TOKEN_KEY, tok); } catch (e) {} }
+            return true;
+          }).catch(function () { return false; });
+        });
+      }).then(function (ok) {
+        if (!ok) {
+          pwBtn.disabled = false;
+          pwMsg.textContent = 'Purana password galat hai — wahi daalo jo abhi panel kholne me use hua tha.';
+          pwMsg.className = 'adm-err';
+          return;
+        }
+        /* Token har haal me ikattha karo: memory → is browser ka
+           saved token → vault ko PURANE password se khol ke. Pehle
+           token haath me na ho to vault dobara lock chup-chaap SKIP
+           ho jata tha aur baaki devices purane password pe atak jate
+           the — ab woh skip nahi hoga, aur re-lock fail ho to saaf
+           bataya jayega, jhootha "ho gaya" nahi. */
+        var tokNow = state.token || '';
+        if (!tokNow) { try { tokNow = (localStorage.getItem(TOKEN_KEY) || '').trim(); } catch (e) {} }
+        var tokP = tokNow ? Promise.resolve(tokNow) : fetchVault(true).then(function (cfg) {
+          if (!cfg || !cryptoOK()) return '';
+          return decryptToken(op, cfg).catch(function () { return ''; });
+        });
+        return tokP.then(function (tok2) {
+          tokNow = tok2 || tokNow;
+          return saveAuth(np).then(function () {
+            setSessionPw(np);
+            if (tokNow) {
+              state.token = tokNow;
+              try { localStorage.setItem(TOKEN_KEY, tokNow); } catch (e) {}
+              return saveVaultToRepo(tokNow, np).then(function (saved) { return { tok: tokNow, saved: saved }; });
+            }
+            return { tok: '', saved: false };
+          });
+        }).then(function (res) {
+          pwBtn.disabled = false;
           oldPw.value = ''; newPw.value = ''; newPw2.value = '';
-          if (tokNow) {
-            saveVaultToRepo(tokNow, np).then(function (saved) {
-              pwMsg.textContent = saved
-                ? 'Password badal gaya — aur token bhi naye password se lock karke save ho gaya hai. Ab har device (phone/laptop) pe naye password se panel khulega, token kabhi nahi daalna padega.'
-                : 'Password badal gaya — agli baar naye password se login hoga.';
-            });
+          if (res.tok && res.saved) {
+            pwMsg.textContent = 'Password badal gaya — aur token bhi naye password se lock karke save ho gaya hai. Ab har device (phone/laptop) pe naye password se panel khulega aur Publish chalega, token kabhi nahi daalna padega.';
+            pwMsg.className = 'adm-ok';
+          } else if (res.tok) {
+            pwMsg.textContent = 'Password is device pe badal gaya, lekin token ko naye password se lock karke save karna abhi nahi ho paya (internet/GitHub ki dikkat ho sakti hai). Ek baar Publish try karo — panel token ko khud naye password se lock kar dega. Tab tak doosre device pe purana password hi chalega.';
+            pwMsg.className = 'adm-err';
           } else {
-            pwMsg.textContent = 'Password badal gaya — agli baar naye password se login hoga.';
+            pwMsg.textContent = 'Password badal gaya — agli baar naye password se login hoga. Is device pe token saved nahi tha, isliye vault dobara lock nahi ho paya — jis device (laptop) pe panel pehle chala tha, wahan naye password se login karke ek baar Publish karne se sab sync ho jayega.';
+            pwMsg.className = 'adm-ok';
           }
         });
       });
