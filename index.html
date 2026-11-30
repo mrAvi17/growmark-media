@@ -508,7 +508,34 @@
       }
       .field textarea { min-height: 120px; resize: vertical; }
       .field input::placeholder, .field textarea::placeholder { color: #71727a; }
-      .field select option { color: #111; }
+      .field select option { color: #111; background: #fff; }
+      /* Custom "What do you need?" dropdown — in-page list (white panel, dark
+         text) instead of the native select popup, which opened black with
+         black option text on dark-mode phones and hid every option. */
+      .custom-select { position: relative; }
+      .cs-btn {
+        width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+        background: var(--coal); border: 1px solid var(--line-dark); border-radius: 10px;
+        color: #fff; font-family: var(--font-body); font-size: .98rem; font-weight: 600;
+        padding: 13px 15px; min-height: 50px; cursor: pointer; text-align: left;
+      }
+      .cs-btn[aria-expanded="true"] { border-color: var(--orange); }
+      .cs-btn svg { width: 18px; height: 18px; flex: none; color: var(--orange); transition: transform .2s ease; }
+      .cs-btn[aria-expanded="true"] svg { transform: rotate(180deg); }
+      .cs-list {
+        position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 60;
+        background: #fff; color: #131315; border: 1px solid #e6e3dd; border-radius: 12px;
+        box-shadow: 0 24px 48px rgba(0,0,0,.45); padding: 6px; margin: 0; list-style: none;
+        max-height: 264px; overflow-y: auto; display: none;
+      }
+      .cs-list.open { display: block; }
+      .cs-opt {
+        padding: 11px 13px; border-radius: 8px; font-size: .96rem; font-weight: 600; line-height: 1.35;
+        cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      }
+      .cs-opt:hover, .cs-opt:focus { background: var(--orange-soft); outline: none; }
+      .cs-opt[aria-selected="true"] { color: var(--orange-deep); }
+      .cs-opt[aria-selected="true"]::after { content: "\2713"; font-weight: 800; color: var(--orange-deep); flex: none; }
       .form-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
       .form-status { margin: 0; font-size: .93rem; color: #ffb287; min-height: 1.2em; }
 
@@ -2006,24 +2033,31 @@
               <input id="fEmail" name="email" type="email" placeholder="you@company.com" autocomplete="email" required />
             </div>
             <div class="field">
-              <label for="fService">What do you need?</label>
-              <select id="fService" name="service">
-                <option>Digital Marketing</option>
-                <option>Website Designing</option>
-                <option>UI/UX Designing</option>
-                <option>Graphic Designing</option>
-                <option>Logo Designing</option>
-                <option>Logo &amp; Brand Identity</option>
-                <option>Packaging Designing</option>
-                <option>Template Designing</option>
-                <option>Banner Designing</option>
-                <option>Hoarding Designing</option>
-                <option>Social Media Marketing</option>
-                <option>Paid Ads (Google / Meta)</option>
-                <option>Digital Marketing &amp; Graphic Design (Both)</option>
-                <option>Complete Growth Package</option>
-                <option>Something else</option>
-              </select>
+              <label id="fServiceLabel">What do you need?</label>
+              <div class="custom-select" id="serviceSelect">
+                <button type="button" class="cs-btn" id="csBtn" aria-haspopup="listbox" aria-expanded="false">
+                  <span id="csBtnText">Digital Marketing</span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+                <ul class="cs-list" id="csList" role="listbox" aria-labelledby="fServiceLabel">
+                  <li class="cs-opt" role="option" tabindex="-1" aria-selected="true" data-value="Digital Marketing">Digital Marketing</li>
+                  <li class="cs-opt" role="option" tabindex="-1" aria-selected="false" data-value="Website Designing">Website Designing</li>
+                  <li class="cs-opt" role="option" tabindex="-1" aria-selected="false" data-value="UI/UX Designing">UI/UX Designing</li>
+                  <li class="cs-opt" role="option" tabindex="-1" aria-selected="false" data-value="Graphic Designing">Graphic Designing</li>
+                  <li class="cs-opt" role="option" tabindex="-1" aria-selected="false" data-value="Logo Designing">Logo Designing</li>
+                  <li class="cs-opt" role="option" tabindex="-1" aria-selected="false" data-value="Logo &amp; Brand Identity">Logo &amp; Brand Identity</li>
+                  <li class="cs-opt" role="option" tabindex="-1" aria-selected="false" data-value="Packaging Designing">Packaging Designing</li>
+                  <li class="cs-opt" role="option" tabindex="-1" aria-selected="false" data-value="Template Designing">Template Designing</li>
+                  <li class="cs-opt" role="option" tabindex="-1" aria-selected="false" data-value="Banner Designing">Banner Designing</li>
+                  <li class="cs-opt" role="option" tabindex="-1" aria-selected="false" data-value="Hoarding Designing">Hoarding Designing</li>
+                  <li class="cs-opt" role="option" tabindex="-1" aria-selected="false" data-value="Social Media Marketing">Social Media Marketing</li>
+                  <li class="cs-opt" role="option" tabindex="-1" aria-selected="false" data-value="Paid Ads (Google / Meta)">Paid Ads (Google / Meta)</li>
+                  <li class="cs-opt" role="option" tabindex="-1" aria-selected="false" data-value="Digital Marketing &amp; Graphic Design (Both)">Digital Marketing &amp; Graphic Design (Both)</li>
+                  <li class="cs-opt" role="option" tabindex="-1" aria-selected="false" data-value="Complete Growth Package">Complete Growth Package</li>
+                  <li class="cs-opt" role="option" tabindex="-1" aria-selected="false" data-value="Something else">Something else</li>
+                </ul>
+                <input type="hidden" id="fService" name="service" value="Digital Marketing" />
+              </div>
             </div>
             <div class="field">
               <label for="fMsg">Tell us about your project *</label>
@@ -2241,6 +2275,67 @@
         var success = document.getElementById('formSuccess');
         var submitBtn = document.getElementById('submitBtn');
 
+        // Custom "What do you need?" dropdown — an in-page list, not the native
+        // select popup (which rendered black-on-black on dark-mode phones and
+        // hid every option). The hidden #fService input carries the chosen
+        // value into compose(), FormData and the native POST fallback.
+        var csWrap = document.getElementById('serviceSelect');
+        var csBtn = document.getElementById('csBtn');
+        var csBtnText = document.getElementById('csBtnText');
+        var csList = document.getElementById('csList');
+        var csOpts = csList ? Array.prototype.slice.call(csList.querySelectorAll('.cs-opt')) : [];
+        var serviceInput = document.getElementById('fService');
+        function syncServiceUI() {
+          var v = serviceInput ? serviceInput.value : '';
+          if (csBtnText) csBtnText.textContent = v;
+          csOpts.forEach(function (o) { o.setAttribute('aria-selected', o.getAttribute('data-value') === v ? 'true' : 'false'); });
+        }
+        function closeService() {
+          if (!csList) return;
+          csList.classList.remove('open');
+          if (csBtn) csBtn.setAttribute('aria-expanded', 'false');
+        }
+        function openService(focusOpt) {
+          if (!csList) return;
+          csList.classList.add('open');
+          if (csBtn) csBtn.setAttribute('aria-expanded', 'true');
+          if (focusOpt) {
+            var sel = csList.querySelector('[aria-selected="true"]') || csOpts[0];
+            if (sel) sel.focus();
+          }
+        }
+        function chooseService(opt) {
+          if (serviceInput) serviceInput.value = opt.getAttribute('data-value');
+          syncServiceUI();
+          closeService();
+          if (csBtn) csBtn.focus();
+        }
+        if (csBtn && csList) {
+          csBtn.addEventListener('click', function () {
+            if (csList.classList.contains('open')) { closeService(); } else { openService(false); }
+          });
+          csBtn.addEventListener('keydown', function (e) {
+            if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault(); openService(true);
+            }
+          });
+          csOpts.forEach(function (opt, i) {
+            opt.addEventListener('click', function () { chooseService(opt); });
+            opt.addEventListener('keydown', function (e) {
+              if (e.key === 'ArrowDown') { e.preventDefault(); (csOpts[i + 1] || csOpts[0]).focus(); }
+              else if (e.key === 'ArrowUp') { e.preventDefault(); (csOpts[i - 1] || csOpts[csOpts.length - 1]).focus(); }
+              else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); chooseService(opt); }
+              else if (e.key === 'Escape') { closeService(); csBtn.focus(); }
+              else if (e.key === 'Tab') { closeService(); }
+            });
+          });
+          document.addEventListener('click', function (e) {
+            if (csWrap && !csWrap.contains(e.target)) closeService();
+          });
+          var svcLabel = document.getElementById('fServiceLabel');
+          if (svcLabel) svcLabel.addEventListener('click', function () { csBtn.focus(); openService(false); });
+        }
+
         function compose() {
           var name = document.getElementById('fName').value.trim();
           var phone = document.getElementById('fPhone').value.trim();
@@ -2295,6 +2390,7 @@
             if (success) success.classList.add('show');
             if (success && success.scrollIntoView) success.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             form.reset();
+            syncServiceUI();
           };
           var failed = function () {
             // AJAX blocked — fall back to the form's native POST to FormSubmit,
