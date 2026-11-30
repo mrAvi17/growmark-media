@@ -161,7 +161,7 @@
       /* ---------- Motion: hero entrance, scroll reveals ---------- */
       @keyframes rise { from { transform: translateY(26px); } to { transform: translateY(0); } }
       .hero .anim { animation: rise .85s cubic-bezier(.22,.7,.25,1) both; animation-delay: var(--ad, 0s); }
-      .js .reveal { opacity: 0; transform: perspective(1000px) rotateX(10deg) translateY(34px); transform-origin: 50% 0; transition: opacity .8s ease, transform .8s cubic-bezier(.22,.7,.25,1); }
+      .js .reveal { opacity: 0; transform: translateY(16px); transition: opacity .55s ease, transform .55s cubic-bezier(.22,.7,.25,1); }
       .js .reveal.in { opacity: 1; transform: none; }
 
       /* ---------- Marquee ---------- */
@@ -712,7 +712,12 @@
         background:
           radial-gradient(720px 400px at 86% -70px, rgba(242,98,28,.13), transparent 65%),
           radial-gradient(620px 420px at -110px 104%, rgba(242,98,28,.08), transparent 70%),
-          linear-gradient(180deg, rgba(255,255,255,.025), transparent 22%);
+          linear-gradient(180deg, rgba(255,255,255,.025), transparent 22%),
+          radial-gradient(rgba(255,255,255,.13) 1.1px, transparent 1.25px),
+          radial-gradient(rgba(242,98,28,.22) 1px, transparent 1.15px),
+          repeating-linear-gradient(135deg, rgba(255,255,255,.028) 0 1px, transparent 1px 26px);
+        background-size: auto, auto, auto, 26px 26px, 46px 46px, auto;
+        background-position: 0 0, 0 0, 0 0, 0 0, 13px 19px, 0 0;
       }
       #brands .wrap { position: relative; z-index: 1; }
       .web-showcase { box-shadow: 0 34px 70px rgba(10,10,11,.28), 0 0 0 1px rgba(242,98,28,.10), 0 0 90px rgba(242,98,28,.10); }
@@ -1155,6 +1160,124 @@
       @media (prefers-reduced-motion: reduce) {
         .nav-stars .sf-a, .nav-stars .sf-b { animation: none !important; }
         .nav-ic, .nav-link .nav-flat { animation: none !important; transition: none !important; }
+      }
+
+      /* ============================================================
+         FIX v23 — three things the owner flagged on video:
+         1) Black sections now carry the SAME pattern family as the
+            white sections — dot grids + diagonal texture in the
+            background, plus a slow cinematic floating-dots layer in
+            the foreground (always BEHIND the text, never over it).
+         2) No animation may hide text any more: the looping button
+            wave that swept over labels, the text colour-flip loop,
+            the fill-rise loop and the section tilt are gone. Button
+            fills now move on hover / focus only.
+         3) Text can no longer slide under a black box: every dark
+            section's content wrap sits on its own layer above the
+            patterns, the black Web & UI/UX box keeps its text inside
+            itself, and card meta rows wrap instead of overlapping.
+         ============================================================ */
+
+      /* --- 1a · Dark background pattern (mirrors .light / .paper) --- */
+      .dark, .dark-2 { isolation: isolate; }
+      section.dark:not(.hero)::before, section.dark-2::before {
+        content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+        background:
+          radial-gradient(720px 400px at 86% -70px, rgba(242,98,28,.13), transparent 65%),
+          radial-gradient(620px 420px at -110px 104%, rgba(242,98,28,.08), transparent 70%),
+          linear-gradient(180deg, rgba(255,255,255,.025), transparent 22%),
+          radial-gradient(rgba(255,255,255,.13) 1.1px, transparent 1.25px),
+          radial-gradient(rgba(242,98,28,.22) 1px, transparent 1.15px),
+          repeating-linear-gradient(135deg, rgba(255,255,255,.028) 0 1px, transparent 1px 26px);
+        background-size: auto, auto, auto, 26px 26px, 46px 46px, auto;
+        background-position: 0 0, 0 0, 0 0, 0 0, 13px 19px, 0 0;
+      }
+      /* --- 1b · Foreground cinematic dots on dark sections --- */
+      section.dark:not(.hero)::after, section.dark-2::after {
+        content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+        background-image:
+          radial-gradient(rgba(255,178,132,.55) 1.7px, transparent 1.9px),
+          radial-gradient(rgba(255,255,255,.38) 1.1px, transparent 1.3px),
+          radial-gradient(rgba(242,98,28,.35) 2.3px, transparent 2.6px);
+        background-size: 190px 190px, 128px 128px, 300px 300px;
+        background-position: 34px 46px, 84px 12px, 150px 120px;
+        animation: fgDotsFloat 13s ease-in-out infinite alternate;
+      }
+      @keyframes fgDotsFloat {
+        from { transform: translateY(0); opacity: .38; }
+        to { transform: translateY(-16px); opacity: .62; }
+      }
+      /* Footer is a black surface too — same dots, background only */
+      footer.site { position: relative; isolation: isolate; }
+      footer.site::before {
+        content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+        background:
+          radial-gradient(600px 300px at 92% -40px, rgba(242,98,28,.10), transparent 65%),
+          radial-gradient(rgba(255,255,255,.10) 1.1px, transparent 1.25px),
+          radial-gradient(rgba(242,98,28,.18) 1px, transparent 1.15px);
+        background-size: auto, 26px 26px, 46px 46px;
+        background-position: 0 0, 0 0, 13px 19px;
+      }
+      footer.site .wrap { position: relative; z-index: 1; }
+
+      /* --- 1c · The black Web & UI/UX box gets the same treatment --- */
+      .web-showcase { position: relative; overflow: hidden; isolation: isolate; }
+      .web-showcase::before {
+        content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+        background:
+          radial-gradient(520px 300px at 88% -60px, rgba(242,98,28,.16), transparent 65%),
+          radial-gradient(rgba(255,255,255,.13) 1.1px, transparent 1.25px),
+          radial-gradient(rgba(242,98,28,.22) 1px, transparent 1.15px);
+        background-size: auto, 26px 26px, 46px 46px;
+        background-position: 0 0, 0 0, 13px 19px;
+      }
+      .web-showcase::after {
+        content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+        background-image:
+          radial-gradient(rgba(255,178,132,.5) 1.7px, transparent 1.9px),
+          radial-gradient(rgba(255,255,255,.34) 1.1px, transparent 1.3px);
+        background-size: 190px 190px, 128px 128px;
+        background-position: 34px 46px, 84px 12px;
+        animation: fgDotsFloat 13s ease-in-out infinite alternate;
+      }
+      .web-showcase > * { position: relative; z-index: 1; }
+
+      /* --- 3 · Content always above patterns; nothing slides under a box --- */
+      .dark > .wrap, .dark-2 > .wrap { position: relative; z-index: 1; }
+      section .wrap { transform: none !important; }
+      .work-card .meta { flex-wrap: wrap; }
+      .work-card .meta > div { min-width: 0; flex: 1 1 190px; }
+      .work-card h3, .work-card p, .why-card h3, .why-card p,
+      .brand-tile h3, .brand-tile p, .about-panel h3, .about-panel p { overflow-wrap: break-word; }
+      .about-panel, .why-card, .brand-tile, form.enquiry { position: relative; z-index: 1; }
+
+      /* --- 2 · Buttons: fill moves on hover/focus ONLY, text always readable --- */
+      .btn::before, .filter-btn::before, .rail-btn::before {
+        animation: none !important;
+        transform: translateY(104%) rotate(0deg);
+        transition: transform .5s cubic-bezier(.22,.7,.25,1);
+      }
+      .btn:hover::before, .btn:focus-visible::before,
+      .filter-btn:hover::before, .filter-btn:focus-visible::before,
+      .rail-btn:hover::before, .rail-btn:focus-visible::before { transform: translateY(0) rotate(0deg); }
+      .btn-ghost-light, .filter-btn, .why-band .btn { animation: none !important; }
+      .btn-ghost-light:hover, .btn-ghost-light:focus-visible,
+      .filter-btn:hover, .filter-btn:focus-visible,
+      .why-band .btn:hover, .why-band .btn:focus-visible { color: #fff; }
+      .filter-btn.active:hover, .filter-btn.active:focus-visible { color: #fff; }
+      .fcta::before, .socials a::before { animation: none !important; transform: scaleY(0); }
+      .tap-hand { display: none !important; }
+      /* Hero copy: one clean entrance, then it stays put and fully readable */
+      .hero .anim { animation: heroIn 1.05s cubic-bezier(.22,.7,.25,1) both; animation-delay: var(--ad, 0s); }
+      /* Cards keep a shadow, but it no longer pulses on a loop */
+      .svc-card, .why-card, .value-card, .brand-tile, .work-card { animation: none !important; }
+
+      @media (prefers-reduced-motion: reduce) {
+        section.dark:not(.hero)::after, section.dark-2::after, .web-showcase::after { animation: none !important; }
+        .btn::before, .filter-btn::before, .rail-btn::before { transition: none; }
+      }
+      @media print {
+        .js .reveal { opacity: 1 !important; transform: none !important; }
       }
     </style>
   </head>
@@ -2042,11 +2165,26 @@
         });
         var io = new IntersectionObserver(function (entries) {
           entries.forEach(function (en) {
-            // Toggle both ways — scrolling up replays the 3D rise as smoothly as scrolling down
-            en.target.classList.toggle('in', en.isIntersecting);
+            // Once-only: once a block has appeared it STAYS visible.
+            // (The old both-ways toggle hid all the text again whenever
+            // it scrolled out of view — that was the "text gayab" bug.)
+            if (en.isIntersecting) {
+              en.target.classList.add('in');
+              io.unobserve(en.target);
+            }
           });
-        }, { threshold: 0.1, rootMargin: '0px 0px -4% 0px' });
+        }, { threshold: 0.05, rootMargin: '0px 0px 12% 0px' });
         els.forEach(function (el) { io.observe(el); });
+        // Safety net: anything at or above the fold after a few seconds is
+        // revealed even if the observer was interrupted — text never stays hidden.
+        setTimeout(function () {
+          var limit = window.scrollY + window.innerHeight * 1.25;
+          els.forEach(function (el) {
+            if (!el.classList.contains('in') && el.getBoundingClientRect().top + window.scrollY < limit) {
+              el.classList.add('in');
+            }
+          });
+        }, 3500);
       })();
 
       // Duplicate marquee content for a seamless loop
@@ -2241,24 +2379,9 @@
 
         if (reduce) return;
 
-        // Section depth tilt — each section leans a few degrees in 3D as it travels
-        // through the viewport, and settles flat at centre (hero excluded)
-        var wraps = [];
-        if (fine && window.innerWidth > 860) {
-          wraps = Array.prototype.slice.call(document.querySelectorAll('section .wrap')).filter(function (w) {
-            return w.parentNode.id !== 'home';
-          });
-        }
-        (function loop() {
-          requestAnimationFrame(loop);
-          wraps.forEach(function (w) {
-            var r = w.parentNode.getBoundingClientRect();
-            if (r.bottom < 0 || r.top > window.innerHeight) return;
-            var ratio = (r.top + r.height / 2 - window.innerHeight / 2) / window.innerHeight;
-            var ang = Math.max(-2.4, Math.min(2.4, ratio * -2.4));
-            w.style.transform = 'perspective(1400px) rotateX(' + ang.toFixed(2) + 'deg)';
-          });
-        })();
+        // Section tilt REMOVED: the old loop kept every section's wrap
+        // rotated in 3D while scrolling, which pushed text under the
+        // dark panels/boxes at the section edges. Wraps stay flat now.
 
         // Card hover tilt — every card leans smoothly toward the cursor in 3D
         if (fine) {
@@ -2647,11 +2770,11 @@
       })();
     </script>
     <script>
-      // Looping buttons — wrap bare text so it stays above the wave fill, add the
-      // hand-cursor tap element, and desync each button's 5.17s loop so the page
-      // feels alive rather than marching in step.
+      // Buttons — wrap bare text in .btn-txt so the label always renders
+      // ABOVE the button's hover fill layer and can never be covered by it.
+      // (The old looping wave + tap-hand overlay that kept sweeping over
+      // and hiding button text has been removed — fills are hover-only now.)
       (function () {
-        var handSVG = '<svg viewBox="0 0 24 24" fill="#ffffff" stroke="#141414" stroke-width="1.1" stroke-linejoin="round" aria-hidden="true"><path d="M8.6 11.8V6.1a1.65 1.65 0 0 1 3.3 0V4.9a1.65 1.65 0 0 1 3.3 0v1.4a1.65 1.65 0 0 1 3.3 0v5.9c0 4.3-2.8 7.3-6.6 7.3-3 0-4.9-1.3-6.4-4.1l-1.5-2.8c-.5-1 .7-2 1.7-1.4l1.2.8v-2.2z"/></svg>';
         document.querySelectorAll('.btn, .filter-btn').forEach(function (el) {
           Array.prototype.slice.call(el.childNodes).forEach(function (node) {
             if (node.nodeType === 3 && node.textContent.trim()) {
@@ -2662,18 +2785,6 @@
             }
           });
         });
-        document.querySelectorAll('.btn, .filter-btn, .rail-btn, .fcta, .socials a').forEach(function (el, i) {
-          el.style.setProperty('--wd', (-((i * 0.83) % 5.17)).toFixed(2) + 's');
-        });
-        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-          document.querySelectorAll('.btn, .filter-btn, .rail-btn, .fcta').forEach(function (el) {
-            var h = document.createElement('span');
-            h.className = 'tap-hand';
-            h.setAttribute('aria-hidden', 'true');
-            h.innerHTML = handSVG;
-            el.appendChild(h);
-          });
-        }
       })();
     </script>
   </body>
