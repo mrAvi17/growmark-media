@@ -847,10 +847,11 @@
         nav.main-nav { flex-direction: row; margin: 0; gap: 2px; flex: 1; justify-content: space-between; }
         .nav-link { flex-direction: column; gap: 3px; width: auto; flex: 1; height: 56px; border-radius: 13px; transition: transform .15s ease, background .2s ease, color .2s ease; }
         .nav-link svg { width: 21px; height: 21px; }
-        .nav-link .tip { position: relative; z-index: 3; opacity: 1; transform: none; background: none; box-shadow: none; color: inherit; font-size: .56rem; font-weight: 700; padding: 0; letter-spacing: .01em; }
-        .nav-link .tip::before { display: none; }
+        /* Mobile bottom bar is icon-only — the text labels under the icons
+           were cramped, clipped and ugly, so they are removed here. The
+           links keep their aria-labels, and desktop keeps its hover popups. */
+        .nav-link .tip { display: none; }
         .nav-link.quote { margin: 0; flex: 0 0 50px; }
-        .nav-link.quote .tip { display: none; }
         .nav-link:active { transform: scale(.92); }
         section { scroll-margin-top: 12px; }
         .float-cta { right: 12px; bottom: calc(90px + env(safe-area-inset-bottom)); gap: 10px; }
