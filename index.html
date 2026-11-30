@@ -365,7 +365,10 @@
       .post-cap p b { font-family: var(--font-display); }
 
       /* Meta Ads report cards — flat */
-      .ad-card { width: 302px; background: #fff; border: 1px solid var(--line-light); border-radius: 16px; overflow: hidden; transition: transform .25s ease, box-shadow .25s ease; }
+      .ad-card { width: 252px; background: #fff; border: 1px solid var(--line-light); border-radius: 16px; overflow: hidden; transition: transform .25s ease, box-shadow .25s ease; }
+      /* Ads cards size to their own content — no stretching to the tallest
+         card, so no blank white space is left under the shorter ones. */
+      #railAds { align-items: flex-start; }
       .ad-card:hover { transform: translateY(-5px); box-shadow: 0 22px 40px rgba(19,19,21,.13); }
       .ad-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 15px 17px 13px; border-bottom: 1px solid #efede8; }
       .ad-top .who b { display: block; font-family: var(--font-display); font-size: .95rem; line-height: 1.25; }
@@ -409,7 +412,6 @@
       .ad-photo { display: block; overflow: hidden; background: #eceae5; }
       .ad-photo img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s ease; }
       .ad-photo:hover img { transform: scale(1.03); }
-      .ad-photo.full { aspect-ratio: 4 / 5; }
       .ad-photo.sm { aspect-ratio: 16 / 10; }
       .ad-photo.sm img { object-position: center 22%; }
 
@@ -826,7 +828,7 @@
         .rail-btn.next { right: 4px; }
         .pk-card { width: 216px; }
         .post-card { width: 232px; }
-        .ad-card { width: 272px; }
+        .ad-card { width: 224px; }
         .logo-card { width: 200px; }
         .show-head .count { display: none; }
       }
@@ -1878,7 +1880,7 @@
           <div class="rail-wrap">
             <button class="rail-btn prev" data-rail="railAds" aria-label="Scroll Meta Ads cards back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
             <div class="rail" id="railAds">
-              <article class="ad-card"><a class="ad-photo full" href="https://www.instagram.com/p/DfWr74mH9OH/" target="_blank" rel="noopener" aria-label="See this dashboard slide in the original Instagram post"><img src="assets/ig/DfWr74mH9OH_s1.jpg" alt="Meta Ads results post cover — 'Grow Your BUSINESS With META ADs'" width="900" height="1125" loading="lazy" /></a><div class="pk-meta"><h4>The Post — Slide 1 of 6</h4><p>The cover of our six-slide results post. The dashboard cards in this row carry its numbers, one campaign at a time — tap any card to open the original post.</p></div></article>
+              <article class="ad-card"><a class="ad-photo sm" href="https://www.instagram.com/p/DfWr74mH9OH/" target="_blank" rel="noopener" aria-label="See this dashboard slide in the original Instagram post"><img src="assets/ig/DfWr74mH9OH_s1.jpg" alt="Meta Ads results post cover — 'Grow Your BUSINESS With META ADs'" width="900" height="1125" loading="lazy" /></a><div class="pk-meta"><h4>The Post — Slide 1 of 6</h4><p>The cover of our six-slide results post — the cards in this row carry its numbers, one campaign at a time.</p></div></article>
               <article class="ad-card"><a class="ad-photo sm" href="https://www.instagram.com/p/DfWr74mH9OH/" target="_blank" rel="noopener" aria-label="Open the original Meta Ads results post on Instagram"><img src="assets/meta-dash-leads.webp" alt="Meta Ads dashboard — lead campaign results: conversations started, cost per conversation and a rising leads graph" width="1920" height="1280" loading="lazy" /></a><div class="pk-meta"><h4>Lead Campaign — Tarot</h4><p>37 conversations at ₹8.36 each — just ₹309.42 spent in 2 days (13–14 July).</p></div></article>
               <article class="ad-card"><a class="ad-photo sm" href="https://www.instagram.com/p/DfWr74mH9OH/" target="_blank" rel="noopener" aria-label="Open the original Meta Ads results post on Instagram"><img src="assets/meta-dash-campaigns.webp" alt="Meta Ads Manager dashboard — campaigns table with reach, impressions, link clicks, CPC and amount spent" width="1920" height="1280" loading="lazy" /></a><div class="pk-meta"><h4>Lead Campaign Results</h4><p>288 conversations at ₹12.11 each — 51% lower cost than similar ad sets (1–19 Aug).</p></div></article>
               <article class="ad-card"><a class="ad-photo sm" href="https://www.instagram.com/p/DfWr74mH9OH/" target="_blank" rel="noopener" aria-label="Open the original Meta Ads results post on Instagram"><img src="assets/meta-dash-mobile.webp" alt="Ads Manager app dashboard — campaign performance graph with reach, impressions and cost per click" width="1920" height="1280" loading="lazy" /></a><div class="pk-meta"><h4>Lead Campaign — 10 Days</h4><p>143 conversations at ₹11.63 each — ₹1,662.86 spent over 10 days (13–22 July).</p></div></article>
