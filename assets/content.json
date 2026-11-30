@@ -346,7 +346,7 @@
   ],
   "packCards": [
     {
-      "type": "pack",
+      "type": "photo",
       "shape": "jar",
       "bg": "#fdf6da",
       "p1": "#f7c948",
@@ -358,7 +358,8 @@
       "pb": "Desi Ghee",
       "pn": "Desi Gir Cow Ghee",
       "ps": "A2 • Bilona • दानेदार घी",
-      "pw": "1 L Jar"
+      "pw": "1 L Jar",
+      "image": "assets/uploads/1796059273374-screenshot-2026-5-2_20-6-25.png"
     },
     {
       "type": "pack",
