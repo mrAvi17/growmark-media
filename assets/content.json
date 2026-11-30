@@ -1,0 +1,1173 @@
+{
+  "theme": {
+    "accent": "#f2621c",
+    "accentDeep": "#d94e0b",
+    "accentSoft": "#fff1e8",
+    "logo": "assets/logo-light.png"
+  },
+  "hero": {
+    "tag": "Digital Marketing × Graphic Design",
+    "titleHtml": "We design brands.<br />We market them.<br /><span class=\"outline\">You</span> <span class=\"accent\">grow.</span>",
+    "lede": "GrowMark Media & Marketing Agency is your one-stop growth partner — scroll-stopping graphic design paired with digital marketing that turns attention into customers.",
+    "btnPrimary": "Start Your Project",
+    "btnSecondary": "See Our Work",
+    "stats": [
+      {
+        "value": "2",
+        "label": "Core crafts — marketing & design"
+      },
+      {
+        "value": "8",
+        "label": "Specialist services on this page"
+      },
+      {
+        "value": "4",
+        "label": "Step process, brief to growth"
+      },
+      {
+        "value": "1",
+        "label": "Team for brand, design & ads"
+      }
+    ]
+  },
+  "marquee": [
+    "SEO",
+    "Social Media Marketing",
+    "Logo Design",
+    "Google & Meta Ads",
+    "Brand Identity",
+    "Content Marketing",
+    "Packaging Design",
+    "Web Design"
+  ],
+  "services": {
+    "headingHtml": "Everything your brand needs to <span class=\"accent\">grow</span>",
+    "intro": "Two crafts, one team. Our marketers and designers work side by side, so the campaign that brings people in and the design that wins them over always speak the same language.",
+    "groups": [
+      "Digital Marketing",
+      "Graphic Design"
+    ],
+    "cards": [
+      {
+        "title": "SEO",
+        "desc": "Get found first on Google. We optimise your site and content so the right customers find you — not your competitors.",
+        "points": [
+          "Keyword research",
+          "On-page & local SEO",
+          "Monthly ranking reports"
+        ]
+      },
+      {
+        "title": "Social Media Marketing",
+        "desc": "Consistent, on-brand content that builds a community around your business on Instagram, Facebook, LinkedIn and more.",
+        "points": [
+          "Content calendars",
+          "Reels & post creatives",
+          "Community management"
+        ]
+      },
+      {
+        "title": "Paid Ads — Google & Meta",
+        "desc": "Targeted ad campaigns that put your offer in front of buyers, with budgets tracked down to the last rupee of return.",
+        "points": [
+          "Google Search & Display",
+          "Instagram & Facebook ads",
+          "Retargeting funnels"
+        ]
+      },
+      {
+        "title": "Content & Email Marketing",
+        "desc": "Blogs, captions and email campaigns that keep your audience engaged and bring past customers back to buy again.",
+        "points": [
+          "Blog & copy writing",
+          "Email campaigns",
+          "Landing page content"
+        ]
+      },
+      {
+        "title": "Logo & Brand Identity",
+        "desc": "A logo and identity system that makes your business look established from day one — and stay recognisable forever.",
+        "points": [
+          "Logo design",
+          "Brand guidelines",
+          "Stationery kits"
+        ]
+      },
+      {
+        "title": "Social Media Creatives",
+        "desc": "Posts, carousels, reel covers and ad creatives designed to stop the scroll and match your brand on every platform.",
+        "points": [
+          "Post & carousel design",
+          "Ad creative sets",
+          "Festive campaigns"
+        ]
+      },
+      {
+        "title": "Print & Packaging",
+        "desc": "Packaging, brochures, flyers and banners that look premium on the shelf and sharp in the customer's hand.",
+        "points": [
+          "Product packaging",
+          "Brochures & flyers",
+          "Banners & hoardings"
+        ]
+      },
+      {
+        "title": "Web & UI Design",
+        "desc": "Clean, fast, mobile-first website designs that turn visitors into enquiries — designed in Figma, ready to build.",
+        "points": [
+          "Website design",
+          "Landing pages",
+          "App UI screens"
+        ]
+      }
+    ]
+  },
+  "about": {
+    "headingHtml": "About <span class=\"accent\">GrowMark</span>",
+    "paragraphs": [
+      "<strong>GrowMark Media &amp; Marketing Agency</strong> was built on a simple observation: most businesses don't have a marketing problem or a design problem — they have both, and the two are usually handled by people who never talk to each other.",
+      "We changed that. At GrowMark, strategists and designers sit on the same team, so your ads look like your brand, your brand sounds like your ads, and every rupee you spend works harder.",
+      "From a first logo to a full-funnel campaign, we help startups, local businesses and growing brands look bigger, reach further and sell more — online and on paper."
+    ],
+    "checklist": [
+      "One team for marketing + design — no coordination gaps",
+      "Every design is original — made for your brand only",
+      "Clear pricing and honest timelines, agreed up front"
+    ],
+    "panelTitle": "How we work",
+    "panelIntro": "A simple four-step process that takes your project from first call to growing brand.",
+    "steps": [
+      {
+        "title": "Discover",
+        "desc": "We learn about your business, customers and competitors before a single pixel is placed."
+      },
+      {
+        "title": "Design",
+        "desc": "You see real concepts early — logo options, creative directions, campaign plans — and we refine together."
+      },
+      {
+        "title": "Launch",
+        "desc": "Campaigns go live and designs go out, checked on every screen size and format that matters."
+      },
+      {
+        "title": "Grow",
+        "desc": "We track results, report clearly and keep improving what works — month after month."
+      }
+    ]
+  },
+  "portfolio": {
+    "headingHtml": "Our <span class=\"accent\">Portfolio</span>",
+    "intro": "Our own Instagram posts, @growmark_media — post by post, as published — plus the numbers from our real Meta Ads dashboard post and the category rows we design for every week: packaging, social posts for every kind of business, and logos. Every row scrolls sideways: use the round buttons on the left and right, or just swipe.",
+    "insta": {
+      "title": "From Our Instagram — @growmark_media",
+      "count": "18 posts",
+      "sub": "Our Instagram feed, post by post — the pinned intro, client packaging, festive greetings, website work and the Meta Ads results post. These are the actual photos from each post — for carousel posts, tap the thumbnails under a photo to flip through its slides, and use the link on any card to open the original post on Instagram."
+    },
+    "pack": {
+      "title": "Packaging Design",
+      "count": "13 designs",
+      "sub": "Real client packs from our own feed lead this row — ASH Phool Makhana and AMUMA Mountain Water — alongside a ghee packaging design and the everyday Indian categories we design for: bhujia, doodh, masale and more."
+    },
+    "social": {
+      "title": "Social Media Posts",
+      "count": "18 posts",
+      "sub": "Feed posts and carousels we design for Indian brands — starting with product posts for our own packaging clients (ASH makhana, AMUMA mountain water) and a ghee packaging post, then travel, doctor, café, restaurant, sweets, fashion, weddings, real estate and more."
+    },
+    "ads": {
+      "title": "Meta Ads — Real Dashboard Results",
+      "count": "9 cards · as posted",
+      "sub": "Straight from our Instagram post <strong>“Grow Your BUSINESS With META ADs”</strong> (5 Nov, 6 slides) — headline: <strong>Lowest CPC Ever</strong>. Every card below pairs a Meta Ads dashboard view with the exact numbers from that post's slides, card by card. <a href=\"https://www.instagram.com/p/DfWr74mH9OH/\" target=\"_blank\" rel=\"noopener\" style=\"color:var(--orange-deep);font-weight:800;\">See the original post on Instagram</a>"
+    },
+    "logo": {
+      "title": "Logo Design & Branding",
+      "count": "14 logos",
+      "sub": "Leading with the marks of our real packaging clients — ASH and AMUMA — then identities for Indian businesses of every kind. Each logo ships with a full identity: colours, type, stationery and usage rules."
+    }
+  },
+  "instaCards": [
+    {
+      "label": "Pinned · Agency Intro",
+      "title": "GrowMark Media & Marketing Agency",
+      "image": "assets/ig/DfSeYs7hV1U_s1.jpg",
+      "captionHtml": "Start here — who we are and what we do. Call <a href=\"tel:+918368737562\">+91 836 873 7562</a> · <a href=\"mailto:support.growmark@gmail.com\">support.growmark@gmail.com</a>",
+      "link": "https://www.instagram.com/p/DfSeYs7hV1U/"
+    },
+    {
+      "label": "Packaging · Client Work",
+      "title": "ASH — Phool Makhana",
+      "image": "assets/ig/DgPLU9Wn3Hb_s2.jpg",
+      "captionHtml": "Complete pouch design for ASH Phool Makhana — the pouch close-up and the print-ready back panel.",
+      "link": "https://www.instagram.com/p/DgPLU9Wn3Hb/",
+      "slides": [
+        "assets/ig/DgPLU9Wn3Hb_s2.jpg",
+        "assets/ig/DgPLU9Wn3Hb_s3.jpg"
+      ]
+    },
+    {
+      "label": "Packaging · Client Work",
+      "title": "AMUMA — Mountain Water",
+      "image": "assets/ig/DgPKw8AH3yh_s2.jpg",
+      "captionHtml": "AMUMA Mountain Water can design — from colour palette to a full billboard mockup.",
+      "link": "https://www.instagram.com/p/DgPKw8AH3yh/",
+      "slides": [
+        "assets/ig/DgPKw8AH3yh_s2.jpg",
+        "assets/ig/DgPKw8AH3yh_s4.jpg"
+      ]
+    },
+    {
+      "label": "Festive Greeting",
+      "title": "Happy Chhath Puja",
+      "image": "assets/ig/Dfu5kjWBW3Z_s1.jpg",
+      "captionHtml": "Chhath Puja wishes, designed in warm sunrise tones for the festival of gratitude.",
+      "link": "https://www.instagram.com/p/Dfu5kjWBW3Z/"
+    },
+    {
+      "label": "Logo & Branding",
+      "title": "Logo Design",
+      "image": "assets/ig/Dfu5Ne8hzHN_s1.jpg",
+      "captionHtml": "Logo design work from the studio — clean marks, built to last.",
+      "link": "https://www.instagram.com/p/Dfu5Ne8hzHN/"
+    },
+    {
+      "label": "Packaging · Client Work",
+      "title": "Shuddh Swad — TheKua",
+      "image": "assets/ig/DfsVObCHwSW_s2.jpg",
+      "captionHtml": "Packaging design for Shuddh Swad TheKua — mithaas with a modern, gift-ready look.",
+      "link": "https://www.instagram.com/p/DfsVObCHwSW/",
+      "slides": [
+        "assets/ig/DfsVObCHwSW_s2.jpg",
+        "assets/ig/DfsVObCHwSW_s3.jpg"
+      ]
+    },
+    {
+      "label": "Website Design",
+      "title": "Website Design",
+      "image": "assets/ig/DfsR3dvn8Pk_s1.jpg",
+      "captionHtml": "A website design showcase — slide 2 is a walkthrough video of the live screens.",
+      "link": "https://www.instagram.com/p/DfsR3dvn8Pk/"
+    },
+    {
+      "label": "Website · Process",
+      "title": "Our Website Process",
+      "image": "assets/ig/DfklC5BE6w6_s1.jpg",
+      "captionHtml": "Exactly how a GrowMark website gets made — the four-slide process walkthrough.",
+      "link": "https://www.instagram.com/p/DfklC5BE6w6/",
+      "slides": [
+        "assets/ig/DfklC5BE6w6_s1.jpg",
+        "assets/ig/DfklC5BE6w6_s2.jpg",
+        "assets/ig/DfklC5BE6w6_s3.jpg",
+        "assets/ig/DfklC5BE6w6_s4.jpg"
+      ]
+    },
+    {
+      "label": "Festive Greeting",
+      "title": "Happy Diwali",
+      "image": "assets/ig/Dfd9cX-BWNK_s1.jpg",
+      "captionHtml": "Diwali greeting creative — diyas, gold and warm wishes for every client family.",
+      "link": "https://www.instagram.com/p/Dfd9cX-BWNK/"
+    },
+    {
+      "label": "Packaging · Client Work",
+      "title": "Vashudha — A2 Bilona Cow Ghee",
+      "image": "assets/ig/Dfd9uH0H0GG_s1.jpg",
+      "captionHtml": "Ghee packaging design — the jar hero shot and the complete label artwork.",
+      "link": "https://www.instagram.com/p/Dfd9uH0H0GG/",
+      "slides": [
+        "assets/ig/Dfd9uH0H0GG_s1.jpg",
+        "assets/ig/Dfd9uH0H0GG_s2.jpg"
+      ]
+    },
+    {
+      "label": "Festive Greeting",
+      "title": "Happy Dhanteras",
+      "image": "assets/ig/DfZKFbRBJkJ_s1.jpg",
+      "captionHtml": "Dhanteras greeting creative in rich gold — prosperity wishes for the festive season.",
+      "link": "https://www.instagram.com/p/DfZKFbRBJkJ/"
+    },
+    {
+      "label": "Throwback Creative",
+      "title": "Back to the 80s",
+      "image": "assets/ig/DfZJ1-zB1R9_s1.jpg",
+      "captionHtml": "A retro design experiment — 80s style, GrowMark execution.",
+      "link": "https://www.instagram.com/p/DfZJ1-zB1R9/"
+    },
+    {
+      "label": "Design Services",
+      "title": "Let Me Handle Your Next Design Project",
+      "image": "assets/ig/DfWvGwjh9gk_s1.jpg",
+      "captionHtml": "Your next design project, handled end to end — DM us to start.",
+      "link": "https://www.instagram.com/p/DfWvGwjh9gk/"
+    },
+    {
+      "label": "Website Design · Fashion",
+      "title": "RIO — Fashion Website",
+      "image": "assets/ig/DfWuvrgH-Ju_s1.jpg",
+      "captionHtml": "Website design for RIO fashion — slide 2 is a video walkthrough of the store.",
+      "link": "https://www.instagram.com/p/DfWuvrgH-Ju/"
+    },
+    {
+      "label": "Meta Ads · Real Results",
+      "title": "Grow Your BUSINESS With META ADs",
+      "image": "assets/ig/DfWr74mH9OH_s1.jpg",
+      "captionHtml": "Our results post (5 Nov) — every dashboard number is broken down in the Meta Ads row below.",
+      "link": "https://www.instagram.com/p/DfWr74mH9OH/"
+    },
+    {
+      "label": "Content Post",
+      "title": "Your Brand Deserves Better Content",
+      "image": "assets/ig/DfWsQz5BF10_s1.jpg",
+      "captionHtml": "Blurry, random posts cost you customers. Your brand deserves better content.",
+      "link": "https://www.instagram.com/p/DfWsQz5BF10/"
+    },
+    {
+      "label": "Packaging · Client Work",
+      "title": "Spice Pouches",
+      "image": "assets/ig/DfSfvpgH_tL_s1.jpg",
+      "captionHtml": "Spice pouch range design — Garam Masala, Haldi and Chilli, colour-coded for the kitchen shelf.",
+      "link": "https://www.instagram.com/p/DfSfvpgH_tL/",
+      "slides": [
+        "assets/ig/DfSfvpgH_tL_s1.jpg",
+        "assets/ig/DfSfvpgH_tL_s2.jpg",
+        "assets/ig/DfSfvpgH_tL_s3.jpg",
+        "assets/ig/DfSfvpgH_tL_s4.jpg"
+      ]
+    },
+    {
+      "label": "Print Design",
+      "title": "Catalogue Design",
+      "image": "assets/ig/DfSg1pGnwaZ_s1.jpg",
+      "captionHtml": "Catalogue design work — clean grids, honest product photography, print-ready files.",
+      "link": "https://www.instagram.com/p/DfSg1pGnwaZ/",
+      "slides": [
+        "assets/ig/DfSg1pGnwaZ_s1.jpg",
+        "assets/ig/DfSg1pGnwaZ_s2.jpg"
+      ]
+    }
+  ],
+  "packCards": [
+    {
+      "type": "pack",
+      "shape": "jar",
+      "bg": "#fdf6da",
+      "p1": "#f7c948",
+      "p2": "#d97706",
+      "title": "Ghee Packaging Design",
+      "desc": "A golden ghee jar design — pure, premium and ghar-jaisa at a glance.",
+      "lid": "#7c4a03",
+      "seal": "A2",
+      "pb": "Desi Ghee",
+      "pn": "Desi Gir Cow Ghee",
+      "ps": "A2 • Bilona • दानेदार घी",
+      "pw": "1 L Jar"
+    },
+    {
+      "type": "pack",
+      "shape": "pouch",
+      "bg": "#eef7f1",
+      "p1": "#1d7a44",
+      "p2": "#052e16",
+      "title": "ASH — Phool Makhana",
+      "desc": "Real client pack — a fresh green pouch family for roasted makhana flavours.",
+      "seal": "फूल",
+      "pb": "ASH",
+      "pn": "Phool Makhana",
+      "ps": "Roasted • Peri Peri • Cream & Onion",
+      "pw": "100 g"
+    },
+    {
+      "type": "pack",
+      "shape": "jar",
+      "bg": "#e8f4fd",
+      "p1": "#38bdf8",
+      "p2": "#075985",
+      "title": "AMUMA — Mountain Water",
+      "desc": "Real client label — crisp mountain-blue bottle design, clean as the source.",
+      "lid": "#e8f4fd",
+      "seal": "H₂O",
+      "pb": "AMUMA",
+      "pn": "Mountain Water",
+      "ps": "Natural • Mineral Rich",
+      "pw": "1 L Bottle"
+    },
+    {
+      "type": "photo",
+      "image": "assets/work-coffee-packaging.jpg",
+      "title": "Kesar Trail — Filter Coffee",
+      "desc": "Matte pouch family, 250 g to 1 kg, one system for the full range."
+    },
+    {
+      "type": "pack",
+      "shape": "pouch",
+      "bg": "#fdf3e0",
+      "p1": "#f2621c",
+      "p2": "#b91c1c",
+      "title": "Swadisht — Aloo Bhujia",
+      "desc": "Namkeen pouch in hot orange-red — impossible to miss in the snack aisle.",
+      "seal": "चटपटा",
+      "pb": "Swadisht",
+      "pn": "Aloo Bhujia",
+      "ps": "Crispy • Spicy • Tea-Time",
+      "pw": "400 g"
+    },
+    {
+      "type": "pack",
+      "shape": "jar",
+      "bg": "#fdf6da",
+      "p1": "#f5b921",
+      "p2": "#b45309",
+      "title": "Sarso Gold — Mustard Oil",
+      "desc": "Bold yellow jar design with the pungent, purani-dukaan trust factor.",
+      "lid": "#7c4a03",
+      "seal": "कच्ची",
+      "pb": "Sarso Gold",
+      "pn": "Kachi Ghani Oil",
+      "ps": "सरसों का तेल • Cold Pressed",
+      "pw": "1 L Jar"
+    },
+    {
+      "type": "pack",
+      "shape": "carton",
+      "bg": "#e8f4fd",
+      "p1": "#38bdf8",
+      "p2": "#0369a1",
+      "title": "Annapurna — Doodh",
+      "desc": "Fresh blue-white milk carton the whole mohalla recognises instantly.",
+      "pb": "Annapurna",
+      "pn": "Full Cream Milk",
+      "ps": "रोज़ ताज़ा • Farm Fresh",
+      "pw": "1 L"
+    },
+    {
+      "type": "photo",
+      "image": "assets/social-spices.jpg",
+      "title": "Mirchiwala — Garam Masala",
+      "desc": "Spice range labels coloured straight from India's masala bazaars."
+    },
+    {
+      "type": "pack",
+      "shape": "pouch",
+      "bg": "#fbf0d9",
+      "p1": "#d9a441",
+      "p2": "#92600a",
+      "title": "KhetFresh — Chakki Atta",
+      "desc": "Wheat-gold family pack with a soft, homemade roti promise.",
+      "seal": "गेहूं",
+      "pb": "KhetFresh",
+      "pn": "Chakki Atta",
+      "ps": "100% Whole Wheat • Stone Ground",
+      "pw": "10 kg"
+    },
+    {
+      "type": "pack",
+      "shape": "box",
+      "bg": "#e2f2ef",
+      "p1": "#0f766e",
+      "p2": "#134e4a",
+      "title": "Chai Sutra — Masala Chai",
+      "desc": "Deep-green gift-ready tea box for India's favourite kadak chai.",
+      "seal": "कड़क",
+      "pb": "Chai Sutra",
+      "pn": "Masala Chai",
+      "ps": "कड़क मसाला चाय • CTC Leaf",
+      "pw": "500 g"
+    },
+    {
+      "type": "pack",
+      "shape": "jar",
+      "bg": "#fdf3e0",
+      "p1": "#f59e0b",
+      "p2": "#b45309",
+      "title": "Madhur — Raw Honey",
+      "desc": "Amber jar with a honeycomb-gold label, made for D2C shelves.",
+      "lid": "#3f2d04",
+      "seal": "Raw",
+      "pb": "Madhur",
+      "pn": "Raw Honey",
+      "ps": "Himalayan • Unprocessed",
+      "pw": "500 g"
+    },
+    {
+      "type": "pack",
+      "shape": "pouch",
+      "bg": "#f7e8ec",
+      "p1": "#9f1d46",
+      "p2": "#4c0519",
+      "title": "Kaju King — Dry Fruits",
+      "desc": "Maroon-and-gold festive pouch built for Diwali gifting racks.",
+      "seal": "King",
+      "pb": "Kaju King",
+      "pn": "Premium Kaju",
+      "ps": "काजू • बादाम • किशमिश",
+      "pw": "500 g"
+    },
+    {
+      "type": "pack",
+      "shape": "pouch",
+      "bg": "#fff7d6",
+      "p1": "#f5b921",
+      "p2": "#ea580c",
+      "title": "Bikaneri Bhawan — Mixture",
+      "desc": "Sunny yellow namkeen pack with old-shop trust and new-shelf pop.",
+      "seal": "नमकीन",
+      "pb": "Bikaneri Bhawan",
+      "pn": "Navratan Mixture",
+      "ps": "Tea-Time Partner • Extra Crunch",
+      "pw": "400 g"
+    },
+    {
+      "type": "pack",
+      "shape": "pouch",
+      "bg": "#e6f4ea",
+      "p1": "#1d7a44",
+      "p2": "#052e16",
+      "title": "Basmati Royal — Rice",
+      "desc": "Deep-green premium rice bag that photographs like a biryani ad.",
+      "seal": "Royal",
+      "pb": "Basmati Royal",
+      "pn": "Basmati Rice",
+      "ps": "Long Grain • Aged 2 Years",
+      "pw": "5 kg"
+    },
+    {
+      "type": "pack",
+      "shape": "jar",
+      "bg": "#fdecec",
+      "p1": "#dc2626",
+      "p2": "#7f1d1d",
+      "title": "Achaar Ghar — Mango Pickle",
+      "desc": "Dadi-approved red jar design with a homemade, sun-dried story.",
+      "lid": "#14532d",
+      "seal": "घर",
+      "pb": "Achaar Ghar",
+      "pn": "Aam ka Achaar",
+      "ps": "आम का अचार • Ghar Jaisa Swaad",
+      "pw": "400 g"
+    }
+  ],
+  "socialCards": [
+    {
+      "type": "art",
+      "av": "DG",
+      "name": "Desi Ghee",
+      "label": "Product Post",
+      "p1": "#f7c948",
+      "p2": "#b45309",
+      "artTitle": "A2 Desi Gir Cow Ghee",
+      "artSub": "Bilona-made · Danedar · Farm to home",
+      "offer": "SWIPE — CAROUSEL 1/4",
+      "captionHtml": "<b>desi.ghee</b> Carousel series for a ghee packaging design — jar hero, bilona process, benefits, order CTA."
+    },
+    {
+      "type": "art",
+      "av": "AS",
+      "name": "ASH",
+      "label": "Client · Launch Post",
+      "p1": "#22c55e",
+      "p2": "#14532d",
+      "artTitle": "Phool Makhana, 3 Flavours",
+      "artSub": "Peri Peri · Cream & Onion · Classic Salted",
+      "offer": "NEW LAUNCH",
+      "captionHtml": "<b>ash.makhana</b> Launch creative for ASH Phool Makhana — snack-smart positioning, flavour-first layout."
+    },
+    {
+      "type": "art",
+      "av": "AM",
+      "name": "AMUMA",
+      "label": "Client · Product Post",
+      "p1": "#38bdf8",
+      "p2": "#075985",
+      "artTitle": "Mountain Water, Bottled Pure",
+      "artSub": "Natural minerals · Crisp source story",
+      "offer": "PRODUCT SERIES",
+      "captionHtml": "<b>amuma.water</b> Clean product-post series for AMUMA Mountain Water — one idea per slide."
+    },
+    {
+      "type": "media",
+      "av": "YH",
+      "name": "Yatra Holidays",
+      "label": "Travel Agency",
+      "image": "assets/social-taj.webp",
+      "offer": "Agra Tour · ₹9,999",
+      "captionHtml": "<b>yatra.holidays</b> Sunrise at the Taj Mahal — our bestselling Agra package is back. Book before seats fill!"
+    },
+    {
+      "type": "media",
+      "av": "SN",
+      "name": "SafarNama Travels",
+      "label": "Travel Agency",
+      "image": "assets/social-jaipur.jpg",
+      "offer": "Jaipur Heritage Walk",
+      "captionHtml": "<b>safarnama.travels</b> Hawa Mahal mornings hit different. Pink City packages are live — link in bio."
+    },
+    {
+      "type": "art",
+      "av": "AC",
+      "name": "Aarogya Clinic",
+      "label": "Doctor & Care",
+      "p1": "#0e7a5f",
+      "p2": "#083f31",
+      "artTitle": "Free Check-up Camp",
+      "artSub": "BP · Sugar · BMI — har Sunday",
+      "offer": "WALK IN WITH FAMILY",
+      "captionHtml": "<b>aarogya.clinic</b> Sunday health camp — BP, sugar &amp; BMI checks, bilkul free. Walk in with family."
+    },
+    {
+      "type": "art",
+      "av": "CA",
+      "name": "Chai Adda",
+      "label": "Café",
+      "p1": "#b45309",
+      "p2": "#451a03",
+      "artTitle": "Adda Hours · 4–7 PM",
+      "artSub": "Kolkata-style coffee house adda",
+      "offer": "EK CHAI HO JAYE?",
+      "captionHtml": "<b>chai.adda</b> Kolkata's favourite adda, now brewing on your feed. Ek chai ho jaye?"
+    },
+    {
+      "type": "media",
+      "av": "ZD",
+      "name": "Zaika Dhaba",
+      "label": "Restaurant",
+      "image": "assets/social-thali.jpg",
+      "offer": "Royal Thali · ₹499",
+      "captionHtml": "<b>zaika.dhaba</b> Ek thali, poora Bharat — 14 items, unlimited refills, sirf ₹499 mein."
+    },
+    {
+      "type": "media",
+      "av": "MS",
+      "name": "Mithaas Sweets",
+      "label": "Sweets & Mithai",
+      "image": "assets/social-mithai.webp",
+      "offer": "Diwali Hampers Live",
+      "captionHtml": "<b>mithaas.sweets</b> Gulab jamun season is officially open. Diwali gift boxes from ₹399."
+    },
+    {
+      "type": "media",
+      "av": "MW",
+      "name": "Mirchiwala",
+      "label": "Spices & Grocery",
+      "image": "assets/social-spices.jpg",
+      "offer": "Fresh Masalas Weekly",
+      "captionHtml": "<b>mirchiwala</b> Bazaar-fresh masale, ground every Monday. Swaad jo ghar tak pahunche."
+    },
+    {
+      "type": "art",
+      "av": "GM",
+      "name": "GrowMark Studio",
+      "label": "Behind the Scenes",
+      "p1": "#f2621c",
+      "p2": "#7c2d12",
+      "artTitle": "Strategy Day at the Studio",
+      "artSub": "Planning the next quarter of campaigns",
+      "offer": "BEHIND THE SCENES",
+      "captionHtml": "<b>growmark.studio</b> Strategy day at the studio — planning the next quarter of campaigns for our brands."
+    },
+    {
+      "type": "art",
+      "av": "SS",
+      "name": "Sanskriti Sarees",
+      "label": "Fashion Boutique",
+      "p1": "#9f1d46",
+      "p2": "#4c0519",
+      "artTitle": "Festive Edit Live",
+      "artSub": "Banarasi & Bandhej sarees",
+      "offer": "UP TO 50% OFF",
+      "captionHtml": "<b>sanskriti.sarees</b> The Festive Edit is live — drapes for every shaadi and tyohar."
+    },
+    {
+      "type": "art",
+      "av": "AY",
+      "name": "Aarogya Yoga",
+      "label": "Yoga & Wellness",
+      "p1": "#0f766e",
+      "p2": "#134e4a",
+      "artTitle": "6 AM Batch Open",
+      "artSub": "Online + studio classes",
+      "offer": "FIRST WEEK FREE",
+      "captionHtml": "<b>aarogya.yoga</b> New 6 AM batch — surya namaskar se din ki shuruaat karein."
+    },
+    {
+      "type": "art",
+      "av": "SW",
+      "name": "Shagun Weddings",
+      "label": "Wedding Planner",
+      "p1": "#8c1d2f",
+      "p2": "#3d0a18",
+      "artTitle": "Shaadi Season 2026",
+      "artSub": "Decor · Catering · Full planning",
+      "offer": "DATES FILLING FAST",
+      "captionHtml": "<b>shagun.weddings</b> 2026 shaadi dates are open — book your free consultation today."
+    },
+    {
+      "type": "art",
+      "av": "UN",
+      "name": "UrbanNest Realty",
+      "label": "Real Estate",
+      "p1": "#1e3a5f",
+      "p2": "#0b1e38",
+      "artTitle": "2 & 3 BHK · Gurugram",
+      "artSub": "Ready-to-move homes",
+      "offer": "FREE SITE VISIT",
+      "captionHtml": "<b>urbannest.realty</b> Ready-to-move homes near Cyber City — apna ghar, bina wait."
+    },
+    {
+      "type": "art",
+      "av": "GK",
+      "name": "GlowKraft Salon",
+      "label": "Salon & Beauty",
+      "p1": "#c2257a",
+      "p2": "#571033",
+      "artTitle": "Bridal Glow Package",
+      "artSub": "Makeup · Hair · Skin",
+      "offer": "FROM ₹4,999",
+      "captionHtml": "<b>glowkraft.salon</b> Bridal glow packages — free trial session with every booking."
+    },
+    {
+      "type": "art",
+      "av": "PC",
+      "name": "Pathshala Coaching",
+      "label": "Education",
+      "p1": "#2f3fae",
+      "p2": "#131c52",
+      "artTitle": "Admissions Open 2026",
+      "artSub": "Class 9–12 · JEE · NEET",
+      "offer": "SCHOLARSHIP TEST",
+      "captionHtml": "<b>pathshala.coaching</b> Admissions open — scholarship test har Sunday, seats limited."
+    },
+    {
+      "type": "art",
+      "av": "FI",
+      "name": "FitIndia Gym",
+      "label": "Fitness",
+      "p1": "#26262b",
+      "p2": "#0a0a0b",
+      "artTitle": "No-Excuses November",
+      "artSub": "Strength · Cardio · Zumba",
+      "offer": "₹999 / MONTH",
+      "captionHtml": "<b>fitindia.gym</b> November membership drive — personal training add-on bilkul free."
+    }
+  ],
+  "adsCards": [
+    {
+      "title": "The Post — Slide 1 of 6",
+      "desc": "The cover of our six-slide results post — the cards in this row carry its numbers, one campaign at a time.",
+      "image": "assets/ig/DfWr74mH9OH_s1.jpg",
+      "link": "https://www.instagram.com/p/DfWr74mH9OH/"
+    },
+    {
+      "title": "Lead Campaign — Tarot",
+      "desc": "37 conversations at ₹8.36 each — just ₹309.42 spent in 2 days (13–14 July).",
+      "image": "assets/meta-dash-leads.webp",
+      "link": "https://www.instagram.com/p/DfWr74mH9OH/"
+    },
+    {
+      "title": "Lead Campaign Results",
+      "desc": "288 conversations at ₹12.11 each — 51% lower cost than similar ad sets (1–19 Aug).",
+      "image": "assets/meta-dash-campaigns.webp",
+      "link": "https://www.instagram.com/p/DfWr74mH9OH/"
+    },
+    {
+      "title": "Lead Campaign — 10 Days",
+      "desc": "143 conversations at ₹11.63 each — ₹1,662.86 spent over 10 days (13–22 July).",
+      "image": "assets/meta-dash-mobile.webp",
+      "link": "https://www.instagram.com/p/DfWr74mH9OH/"
+    },
+    {
+      "title": "Travel Client",
+      "desc": "131 conversations at ₹3.86 each, CPC just ₹2.82 — ₹505.29 spent.",
+      "image": "assets/meta-dash-insights.webp",
+      "link": "https://www.instagram.com/p/DfWr74mH9OH/"
+    },
+    {
+      "title": "Wedding Client",
+      "desc": "172 conversations at ₹1.19 each and a CPC of ₹0.87 — the lowest ever. Just ₹204.39 spent.",
+      "image": "assets/meta-dash-leads.webp",
+      "link": "https://www.instagram.com/p/DfWr74mH9OH/"
+    },
+    {
+      "title": "Hotel Client — 5,413 Chats",
+      "desc": "5,413 conversations at ₹7.97 each — ₹43,148.92 spent at full scale.",
+      "image": "assets/meta-dash-campaigns.webp",
+      "link": "https://www.instagram.com/p/DfWr74mH9OH/"
+    },
+    {
+      "title": "Hotel Client — Daily Run",
+      "desc": "417 conversations at ₹7.07 each on a ₹600 daily budget — 103,917 impressions.",
+      "image": "assets/meta-dash-insights.webp",
+      "link": "https://www.instagram.com/p/DfWr74mH9OH/"
+    },
+    {
+      "title": "Hotel Client — Last 30 Days",
+      "desc": "₹7.17 per conversation across the last 30 days — ₹7,096.21 spent, 103,917 impressions.",
+      "image": "assets/meta-dash-mobile.webp",
+      "link": "https://www.instagram.com/p/DfWr74mH9OH/"
+    }
+  ],
+  "logoCards": [
+    {
+      "nameHtml": "ASH",
+      "small": "Makhana · Client",
+      "bg": "#eef7f1",
+      "fg": "#14532d",
+      "ac": "#16a34a",
+      "shape": "sq",
+      "title": "ASH — Phool Makhana",
+      "desc": "Client identity for the roasted makhana brand."
+    },
+    {
+      "nameHtml": "AMUMA",
+      "small": "Mountain Water · Client",
+      "bg": "#eaf6ff",
+      "fg": "#0c4a6e",
+      "ac": "#0284c7",
+      "shape": "round",
+      "title": "AMUMA — Mountain Water",
+      "desc": "A single droplet — client mark for the water brand."
+    },
+    {
+      "nameHtml": "Chai <em>Adda</em>",
+      "small": "Café & Snacks",
+      "bg": "#fff7ea",
+      "fg": "#3b2a12",
+      "ac": "#d97706",
+      "shape": "round",
+      "title": "Chai Adda — Café",
+      "desc": "Warm adda vibes in a steaming-cup mark."
+    },
+    {
+      "nameHtml": "Kesar <em>Jewels</em>",
+      "small": "Fine Jewellery",
+      "bg": "#171310",
+      "fg": "#f5e7c8",
+      "ac": "#d4af37",
+      "shape": "round",
+      "title": "Kesar Jewels — Jewellery",
+      "desc": "Gold-on-black luxury identity for a jeweller."
+    },
+    {
+      "nameHtml": "Aarogya",
+      "small": "Clinic & Care",
+      "bg": "#eef7f1",
+      "fg": "#14532d",
+      "ac": "#16a34a",
+      "shape": "round",
+      "title": "Aarogya — Clinic",
+      "desc": "A heartbeat line that promises care and trust."
+    },
+    {
+      "nameHtml": "Yatra",
+      "small": "Travel & Tours",
+      "bg": "#eaf4ff",
+      "fg": "#0c2d57",
+      "ac": "#0284c7",
+      "shape": "round",
+      "title": "Yatra — Travel",
+      "desc": "Compass mark for a holiday travel brand."
+    },
+    {
+      "nameHtml": "Zaika",
+      "small": "Dhaba & Restaurant",
+      "bg": "#2b1408",
+      "fg": "#ffe8d1",
+      "ac": "#f2621c",
+      "shape": "round",
+      "title": "Zaika — Restaurant",
+      "desc": "A tandoor flame — hot, fresh, full of swaad."
+    },
+    {
+      "nameHtml": "Sanskriti",
+      "small": "Saree Boutique",
+      "bg": "#fdf0f3",
+      "fg": "#6d1030",
+      "ac": "#db2777",
+      "shape": "round",
+      "title": "Sanskriti — Boutique",
+      "desc": "A blooming motif for festive ethnic fashion."
+    },
+    {
+      "nameHtml": "Fit<em>India</em>",
+      "small": "Gym & Fitness",
+      "bg": "#101014",
+      "fg": "#ffffff",
+      "ac": "#f2621c",
+      "shape": "sq",
+      "title": "FitIndia — Gym",
+      "desc": "Electric bolt identity for a high-energy gym."
+    },
+    {
+      "nameHtml": "Urban<em>Nest</em>",
+      "small": "Real Estate",
+      "bg": "#eef2f7",
+      "fg": "#1e293b",
+      "ac": "#334155",
+      "shape": "sq",
+      "title": "UrbanNest — Real Estate",
+      "desc": "Solid tower mark that buyers can trust."
+    },
+    {
+      "nameHtml": "Pathshala",
+      "small": "Coaching Institute",
+      "bg": "#eef0ff",
+      "fg": "#1e2a6e",
+      "ac": "#4f46e5",
+      "shape": "round",
+      "title": "Pathshala — Education",
+      "desc": "An open book — learning, opened for all."
+    },
+    {
+      "nameHtml": "Glow<em>Kraft</em>",
+      "small": "Salon & Beauty",
+      "bg": "#ffffff",
+      "fg": "#4a1030",
+      "ac": "#e0218a",
+      "shape": "round",
+      "title": "GlowKraft — Salon",
+      "desc": "Scissor mark with a premium beauty feel."
+    },
+    {
+      "nameHtml": "Kaju <em>King</em>",
+      "small": "Dry Fruits",
+      "bg": "#241a05",
+      "fg": "#f7d774",
+      "ac": "#d4af37",
+      "shape": "round",
+      "title": "Kaju King — Dry Fruits",
+      "desc": "A crown for the king of festive dry fruits."
+    },
+    {
+      "nameHtml": "Tech<em>Setu</em>",
+      "small": "Tech Startup",
+      "bg": "#0b1220",
+      "fg": "#dbeafe",
+      "ac": "#38bdf8",
+      "shape": "sq",
+      "title": "TechSetu — Startup",
+      "desc": "Connected nodes — a bridge (setu) to growth."
+    }
+  ],
+  "web": {
+    "headingHtml": "Website Design &amp; <span class=\"accent\">UI/UX</span>",
+    "intro": "Websites and app interfaces designed in Figma first — so you approve every screen before anything is built. Different businesses, different looks, one standard: fast, clear and built to enquire.",
+    "chips": [
+      "Business Websites",
+      "E-commerce Stores",
+      "Landing Pages",
+      "App UI/UX",
+      "Figma Design"
+    ],
+    "cards": [
+      {
+        "title": "Clothing Brand Website",
+        "desc": "An e-commerce website design for a clothing label — clean product grids, filters and a checkout that stays effortless on mobile.",
+        "tag": "E-commerce",
+        "image": "assets/work-web-fashion.png"
+      },
+      {
+        "title": "Restaurant Website",
+        "desc": "A restaurant site built around the food — menu, story and table bookings, pixel-identical on phone and desktop.",
+        "tag": "Website",
+        "image": "assets/work-web-restaurant.webp"
+      },
+      {
+        "title": "Fitness Clothing Website",
+        "desc": "Website design for a fitness-clothing label — bold type, drop-first layout, product rows built for quick buys.",
+        "tag": "Website"
+      },
+      {
+        "title": "Grocery Store — Landing Page UI",
+        "desc": "A bright landing-page interface for an online grocery store — category tiles, offer banners and a one-tap order flow.",
+        "tag": "UI/UX"
+      },
+      {
+        "title": "App UI/UX Design",
+        "desc": "App screens planned on paper before a single pixel — wireframes, user flows and a full design system in Figma.",
+        "tag": "UI/UX"
+      }
+    ]
+  },
+  "brandsSection": {
+    "headingHtml": "Brands we've <span class=\"accent\">worked with</span>",
+    "intro": "The names behind the work in our portfolio — pulled straight from our Instagram feed, @growmark_media. Packaging, websites and campaigns, made with care in Gurugram."
+  },
+  "brands": [
+    {
+      "name": "ASH",
+      "initials": "AS",
+      "b1": "#22c55e",
+      "b2": "#14532d",
+      "image": "assets/ig/DgPLU9Wn3Hb_s2.jpg",
+      "detail": "Phool Makhana — fresh green pouch family and launch creatives for the roasted snack range.",
+      "tag": "Packaging Design"
+    },
+    {
+      "name": "AMUMA",
+      "initials": "AM",
+      "b1": "#38bdf8",
+      "b2": "#075985",
+      "image": "assets/ig/DgPKw8AH3yh_s4.jpg",
+      "detail": "Mountain Water — crisp bottle label and a clean, source-led product post series.",
+      "tag": "Packaging Design"
+    },
+    {
+      "name": "Vashudha",
+      "initials": "VA",
+      "b1": "#f7c948",
+      "b2": "#b45309",
+      "image": "assets/ig/Dfd9uH0H0GG_s1.jpg",
+      "detail": "A2 Bilona Cow Ghee — premium jar design with the complete label artwork, front to back.",
+      "tag": "Packaging Design"
+    },
+    {
+      "name": "Shuddh Swad — TheKua",
+      "initials": "SS",
+      "b1": "#d9a441",
+      "b2": "#92600a",
+      "image": "assets/ig/DfsVObCHwSW_s2.jpg",
+      "detail": "Traditional TheKua sweets — mithaas given a modern, gift-ready design look.",
+      "tag": "Graphic Design"
+    },
+    {
+      "name": "RIO",
+      "initials": "RI",
+      "b1": "#f2621c",
+      "b2": "#7f1d1d",
+      "image": "assets/ig/DfWuvrgH-Ju_s1.jpg",
+      "detail": "Fashion label — a bold street-fashion storefront website, designed to turn scrolls into sales.",
+      "tag": "Website Design"
+    },
+    {
+      "name": "ZAVIA",
+      "initials": "ZA",
+      "b1": "#9f1d46",
+      "b2": "#4c0519",
+      "image": "assets/work-web-fashion.png",
+      "detail": "Premium clothing — fashion-first ad campaigns and creatives that sell every new drop.",
+      "tag": "Social Media Marketing"
+    },
+    {
+      "name": "Zaika Dhaba",
+      "initials": "ZD",
+      "b1": "#ea580c",
+      "b2": "#7c2d12",
+      "image": "assets/social-thali.jpg",
+      "detail": "Restaurant — thali-first food posts and daily creatives that keep the tables full.",
+      "tag": "Social Media Management"
+    },
+    {
+      "name": "Mithaas Sweets",
+      "initials": "MS",
+      "b1": "#eab308",
+      "b2": "#854d0e",
+      "image": "assets/social-mithai.webp",
+      "detail": "Sweets brand — festive creatives, gift boxes and seasonal posts full of mithaas.",
+      "tag": "Graphic Design"
+    }
+  ],
+  "why": {
+    "headingHtml": "Why businesses <span class=\"accent\">choose us</span>",
+    "intro": "Plenty of freelancers can make a poster or run an ad. Here's what makes GrowMark different.",
+    "cards": [
+      {
+        "title": "Marketing + design, one team",
+        "desc": "Your campaign strategy and your creative come from the same table — so your ads, posts and packaging always look and sound like one brand."
+      },
+      {
+        "title": "Built to convert, not just to look good",
+        "desc": "Every design decision is tied to a goal: more calls, more enquiries, more sales. Pretty is the starting point, not the finish line."
+      },
+      {
+        "title": "Clear reports, honest numbers",
+        "desc": "You always know what your money did. Simple monthly reports show reach, leads and sales — no jargon, no inflated screenshots."
+      },
+      {
+        "title": "Fast turnaround, fair pricing",
+        "desc": "Small team, no layers of management. Work moves quickly, prices are quoted up front, and timelines are agreed before we start."
+      }
+    ],
+    "bandText": "Not sure where your brand stands? Get a free audit of your social media and branding.",
+    "bandBtn": "Claim Free Audit"
+  },
+  "who": {
+    "headingHtml": "Who <span class=\"accent\">we are</span>",
+    "paragraphs": [
+      "We are <strong>GrowMark Media &amp; Marketing Agency</strong> — a compact team of marketers, designers and content creators who believe great growth is designed, not accidental.",
+      "The orange bar in our logo is our promise: a mark of momentum. Everything we make — a logo, a reel, a full campaign — is built to move your brand forward and leave a mark your customers remember.",
+      "We work best with founders and teams who want one partner accountable for how their brand looks <em>and</em> how it performs."
+    ],
+    "values": [
+      {
+        "title": "Growth-obsessed",
+        "desc": "If it doesn't move a number that matters to your business, we question why we're doing it."
+      },
+      {
+        "title": "Craft in every pixel",
+        "desc": "Design is our signature. We sweat the spacing, the type and the colour until it feels inevitable."
+      },
+      {
+        "title": "Straight talk",
+        "desc": "Honest advice, clear timelines and reports you can actually read. No buzzword fog."
+      },
+      {
+        "title": "Partner, not vendor",
+        "desc": "We learn your business like insiders and celebrate your wins like they're ours — because they are."
+      }
+    ],
+    "rolesTitle": "The skills at your table",
+    "roles": [
+      "Marketing Strategists",
+      "Graphic Designers",
+      "Social Media Managers",
+      "Ad Specialists",
+      "Content Writers",
+      "Web & UI Designers"
+    ]
+  },
+  "contact": {
+    "headingHtml": "Let's grow your <span class=\"accent\">brand</span>",
+    "intro": "Tell us what you're building and what you want to achieve. We'll come back with honest advice and a clear plan — no obligation.",
+    "steps": [
+      {
+        "title": "Send your enquiry",
+        "desc": "Fill the form with your project details — it takes less than two minutes."
+      },
+      {
+        "title": "Get a free strategy call",
+        "desc": "We discuss your goals, audience and budget, and suggest the smartest first move."
+      },
+      {
+        "title": "Receive your plan & quote",
+        "desc": "A clear proposal with deliverables, timeline and pricing — then we get to work."
+      }
+    ],
+    "phoneDisplay": "+91 836 873 7562",
+    "phoneLink": "tel:+918368737562",
+    "whatsappDisplay": "Chat on +91 836 873 7562",
+    "whatsappLink": "https://wa.me/918368737562",
+    "email": "support.growmark@gmail.com",
+    "instagramDisplay": "@growmark_media",
+    "instagramUrl": "https://www.instagram.com/growmark_media/",
+    "address": "Sector 62, Gurugram",
+    "noteHtml": "<b>Prefer email?</b> Just fill the form — your enquiry is emailed straight to <b>support.growmark@gmail.com</b> the moment you press send. No email app needed. You can also reach us on WhatsApp or copy the enquiry from the form.",
+    "serviceOptions": [
+      "Digital Marketing",
+      "Website Designing",
+      "UI/UX Designing",
+      "Packaging Designing",
+      "Graphic Designing",
+      "Logo Designing",
+      "Logo & Brand Identity",
+      "Template Designing",
+      "Banner Designing",
+      "Hoarding Designing",
+      "Social Media Marketing",
+      "Paid Ads (Google / Meta)",
+      "Digital Marketing & Graphic Design (Both)",
+      "Complete Growth Package",
+      "Something else"
+    ]
+  },
+  "footer": {
+    "about": "GrowMark Media & Marketing Agency — digital marketing and graphic design that helps ambitious brands get seen, get remembered and get customers.",
+    "ctaText": "Tell us about your project and get a free strategy call plus a clear, no-obligation quote."
+  }
+}

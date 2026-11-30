@@ -1,0 +1,1076 @@
+/* ================================================================
+   GrowMark Admin Panel — runs only when the URL hash is #admin.
+   - Admin password: set by the owner on first open; only its
+     salted SHA-256 hash is kept, in this browser's localStorage.
+   - GitHub token: pasted by the owner in the Publish tab; kept
+     only in this browser's localStorage. Never in any file.
+   - Publishing writes assets/content.json to the site's GitHub
+     repo through the GitHub API; the live site reads that file.
+   ================================================================ */
+(function () {
+  var root = document.getElementById('adminRoot');
+  if (!root) return;
+
+  var AUTH_KEY = 'gm_admin_auth_v1';
+  var SES_KEY = 'gm_admin_unlocked';
+  var TOKEN_KEY = 'gm_gh_token';
+  var GH_KEY = 'gm_gh_settings';
+  var CONTENT_URL = 'assets/content.json';
+
+  var state = {
+    content: null,
+    dirty: false,
+    tab: 0,
+    built: false,
+    gh: { owner: 'mrAvi17', repo: 'growmark-media', branch: 'main', path: 'assets/content.json' }
+  };
+  try {
+    var savedGh = JSON.parse(localStorage.getItem(GH_KEY) || 'null');
+    if (savedGh && savedGh.owner) state.gh = savedGh;
+  } catch (e) { /* defaults stay */ }
+
+  function $(s, r) { return (r || document).querySelector(s); }
+  function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function getPath(obj, path) {
+    var parts = path.split('.'), cur = obj;
+    for (var i = 0; i < parts.length; i++) { if (cur == null) return undefined; cur = cur[parts[i]]; }
+    return cur;
+  }
+  function setPath(obj, path, val) {
+    var parts = path.split('.'), cur = obj;
+    for (var i = 0; i < parts.length - 1; i++) { if (cur[parts[i]] == null) cur[parts[i]] = /^\d+$/.test(parts[i + 1]) ? [] : {}; cur = cur[parts[i]]; }
+    cur[parts[parts.length - 1]] = val;
+  }
+  function setStatus(msg, kind) {
+    var el = $('#admStatus');
+    if (el) { el.textContent = msg || ''; el.className = 'adm-status' + (kind ? ' ' + kind : ''); }
+  }
+  function markDirty() {
+    state.dirty = true;
+    setStatus('Unsaved changes hain — "Publish to Site" dabane se ye live site pe chale jayenge.', '');
+  }
+
+  /* ---------------- Password (salted SHA-256, browser only) ---------------- */
+  function sha256(str) {
+    if (window.crypto && crypto.subtle && window.TextEncoder) {
+      return crypto.subtle.digest('SHA-256', new TextEncoder().encode(str)).then(function (buf) {
+        return Array.prototype.map.call(new Uint8Array(buf), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+      });
+    }
+    // Fallback (non-secure context): simple FNV hash — panel still works.
+    var h = 0x811c9dc5;
+    for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = (h * 0x01000193) >>> 0; }
+    return Promise.resolve('fnv' + h.toString(16));
+  }
+  function getAuth() {
+    try { return JSON.parse(localStorage.getItem(AUTH_KEY) || 'null'); } catch (e) { return null; }
+  }
+  function saveAuth(pw) {
+    var salt = Math.random().toString(36).slice(2) + Date.now().toString(36);
+    return sha256(salt + '::' + pw).then(function (hash) {
+      localStorage.setItem(AUTH_KEY, JSON.stringify({ salt: salt, hash: hash }));
+    });
+  }
+  function checkPw(pw) {
+    var a = getAuth();
+    if (!a) return Promise.resolve(false);
+    return sha256(a.salt + '::' + pw).then(function (h) { return h === a.hash; });
+  }
+
+  /* ---------------- Routing ---------------- */
+  function route() {
+    if (window.location.hash === '#admin') {
+      document.body.classList.add('admin-on');
+      document.body.classList.remove('preloading');
+      var pre = document.getElementById('preloader');
+      if (pre && pre.parentNode) pre.parentNode.removeChild(pre);
+      root.hidden = false;
+      window.scrollTo(0, 0);
+      initAuth();
+    } else {
+      document.body.classList.remove('admin-on');
+      root.hidden = true;
+    }
+  }
+  window.addEventListener('hashchange', route);
+
+  /* ---------------- Auth screens ---------------- */
+  var authReady = false;
+  function initAuth() {
+    if (sessionStorage.getItem(SES_KEY) === '1' && getAuth()) { showApp(); return; }
+    $('#admApp').hidden = true;
+    $('#admAuth').hidden = false;
+    var has = !!getAuth();
+    $('#admSetup').hidden = has;
+    $('#admLogin').hidden = !has;
+    if (authReady) return;
+    authReady = true;
+
+    $('#admSetupBtn').addEventListener('click', function () {
+      var pw = $('#admNewPw').value, pw2 = $('#admNewPw2').value, err = $('#admSetupErr');
+      err.textContent = '';
+      if (!pw || pw.length < 6) { err.textContent = 'Password kam se kam 6 characters ka rakho.'; return; }
+      if (pw !== pw2) { err.textContent = 'Dono password same nahi hain — dobara check karo.'; return; }
+      saveAuth(pw).then(function () {
+        sessionStorage.setItem(SES_KEY, '1');
+        showApp();
+      });
+    });
+    [$('#admNewPw'), $('#admNewPw2')].forEach(function (inp) {
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') $('#admSetupBtn').click(); });
+    });
+
+    $('#admLoginBtn').addEventListener('click', function () {
+      var pw = $('#admPw').value, err = $('#admLoginErr');
+      err.textContent = '';
+      checkPw(pw).then(function (ok) {
+        if (ok) { sessionStorage.setItem(SES_KEY, '1'); $('#admPw').value = ''; showApp(); }
+        else err.textContent = 'Galat password — dobara try karo.';
+      });
+    });
+    $('#admPw').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('#admLoginBtn').click(); });
+
+    var resetArmed = false;
+    $('#admResetBtn').addEventListener('click', function () {
+      if (!resetArmed) {
+        resetArmed = true;
+        $('#admResetNote').hidden = false;
+        this.textContent = 'Pakka reset karo — click again';
+        return;
+      }
+      localStorage.removeItem(AUTH_KEY);
+      sessionStorage.removeItem(SES_KEY);
+      resetArmed = false;
+      $('#admResetNote').hidden = true;
+      this.textContent = 'Password bhool gaye? Panel reset karo';
+      $('#admLogin').hidden = true;
+      $('#admSetup').hidden = false;
+      $('#admLoginErr').textContent = '';
+    });
+
+    $('#admLogout').addEventListener('click', function () {
+      sessionStorage.removeItem(SES_KEY);
+      state.built = false;
+      $('#admApp').hidden = true;
+      $('#admAuth').hidden = false;
+      $('#admLogin').hidden = false;
+      $('#admSetup').hidden = true;
+      window.scrollTo(0, 0);
+    });
+    $('#admPublishTop').addEventListener('click', function () {
+      switchTab(TABS.length - 1);
+      publish();
+    });
+  }
+
+  function showApp() {
+    $('#admAuth').hidden = true;
+    $('#admApp').hidden = false;
+    if (state.built) return;
+    loadContent();
+  }
+
+  /* ---------------- Load content: content.json first, else scrape the page ---------------- */
+  function loadContent() {
+    setStatus('Site ka current content load ho raha hai…', '');
+    fetch(CONTENT_URL, { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .catch(function () { return null; })
+      .then(function (data) {
+        if (data && typeof data === 'object') {
+          state.content = data;
+          setStatus('Content load ho gaya. Koi bhi change karke "Publish to Site" dabao — changes repo me save hokar ~2 minute me live ho jayenge.', 'ok');
+        } else {
+          state.content = scrapeDOM();
+          setStatus('content.json nahi mila — page ke current content se panel bhar diya hai. Pehli baar Publish karne se content.json ban jayega.', '');
+        }
+        buildUI();
+      });
+  }
+
+  function rowValue(row) {
+    var span = row ? row.querySelector('span') : null;
+    if (!span) return '';
+    var small = span.querySelector('small');
+    var txt = span.textContent || '';
+    if (small) txt = txt.replace(small.textContent, '');
+    return txt.trim();
+  }
+  function btnLabel(btn) {
+    if (!btn) return '';
+    var t = btn.querySelector('.btn-txt');
+    if (t) return t.textContent.trim();
+    for (var i = 0; i < btn.childNodes.length; i++) {
+      if (btn.childNodes[i].nodeType === 3 && btn.childNodes[i].textContent.trim()) return btn.childNodes[i].textContent.trim();
+    }
+    return btn.textContent.trim();
+  }
+
+  function scrapeDOM() {
+    var c = {};
+    var rootEl = document.documentElement;
+    function csVar(name) {
+      var v = rootEl.style.getPropertyValue(name);
+      if (!v && window.getComputedStyle) v = getComputedStyle(rootEl).getPropertyValue(name);
+      return (v || '').trim();
+    }
+    c.theme = { accent: csVar('--orange') || '#f2621c', accentDeep: csVar('--orange-deep') || '#d94e0b', accentSoft: csVar('--orange-soft') || '#fff1e8', logo: 'assets/logo-light.png' };
+    var logoImg = $('header.site .logo-badge img');
+    if (logoImg) c.theme.logo = logoImg.getAttribute('src') || c.theme.logo;
+
+    var tag = $('.hero-tag');
+    c.hero = {
+      tag: tag ? tag.textContent.trim() : '',
+      titleHtml: $('.hero h1') ? $('.hero h1').innerHTML : '',
+      lede: $('.hero p.lede') ? $('.hero p.lede').textContent.trim() : '',
+      btnPrimary: btnLabel($$('.hero-actions .btn')[0]),
+      btnSecondary: btnLabel($$('.hero-actions .btn')[1]),
+      stats: $$('.hero-stats .stat').map(function (st) {
+        return { value: st.querySelector('b') ? st.querySelector('b').textContent.trim() : '', label: st.querySelector('small') ? st.querySelector('small').textContent.trim() : '' };
+      })
+    };
+    var spans = $$('#marqueeTrack span');
+    c.marquee = spans.slice(0, Math.ceil(spans.length / 2)).map(function (s) { return s.textContent.trim(); });
+
+    c.services = {
+      headingHtml: $('#services .sec-head h2') ? $('#services .sec-head h2').innerHTML : '',
+      intro: $('#services .sec-head p') ? $('#services .sec-head p').textContent.trim() : '',
+      groups: $$('#services .svc-group-label').map(function (g) { return g.textContent.replace(/^\d+/, '').trim(); }),
+      cards: $$('#services .svc-card').map(function (card) {
+        return {
+          title: card.querySelector('h3') ? card.querySelector('h3').textContent.trim() : '',
+          desc: card.querySelector('p') ? card.querySelector('p').textContent.trim() : '',
+          points: $$('li', card).map(function (li) { return li.textContent.trim(); })
+        };
+      })
+    };
+
+    c.about = {
+      headingHtml: $('#about .sec-head h2') ? $('#about .sec-head h2').innerHTML : '',
+      paragraphs: $$('.about-copy > p').map(function (p) { return p.innerHTML; }),
+      checklist: $$('.check-list li').map(function (li) { return li.textContent.trim(); }),
+      panelTitle: $('.about-panel h3') ? $('.about-panel h3').textContent.trim() : '',
+      panelIntro: $('.about-panel > p') ? $('.about-panel > p').textContent.trim() : '',
+      steps: $$('.process .step').map(function (st) {
+        return { title: st.querySelector('h4') ? st.querySelector('h4').textContent.trim() : '', desc: st.querySelector('p') ? st.querySelector('p').textContent.trim() : '' };
+      })
+    };
+
+    var shows = $$('#portfolio .showcase');
+    function showData(i) {
+      var sh = shows[i];
+      if (!sh) return { title: '', count: '', sub: '' };
+      return {
+        title: sh.querySelector('.show-head h3') ? sh.querySelector('.show-head h3').textContent.trim() : '',
+        count: sh.querySelector('.show-head .count') ? sh.querySelector('.show-head .count').textContent.trim() : '',
+        sub: sh.querySelector('.show-sub') ? sh.querySelector('.show-sub').innerHTML : ''
+      };
+    }
+    c.portfolio = {
+      headingHtml: $('#portfolio .sec-head h2') ? $('#portfolio .sec-head h2').innerHTML : '',
+      intro: $('#portfolio .sec-head p') ? $('#portfolio .sec-head p').textContent.trim() : '',
+      insta: showData(0), pack: showData(1), social: showData(2), ads: showData(3), logo: showData(4)
+    };
+
+    c.instaCards = $$('#railInsta > article').map(function (card) {
+      var cap = card.querySelector('.post-cap p');
+      var capHtml = cap ? cap.innerHTML.replace(/^\s*<b>growmark_media<\/b>\s*/, '') : '';
+      var d = {
+        label: card.querySelector('.post-head small') ? card.querySelector('.post-head small').textContent.trim() : '',
+        title: card.querySelector('.ig-ptitle') ? card.querySelector('.ig-ptitle').textContent.trim() : '',
+        image: card.querySelector('.ig-main') ? card.querySelector('.ig-main').getAttribute('src') : '',
+        captionHtml: capHtml,
+        link: card.querySelector('.ig-open') ? card.querySelector('.ig-open').getAttribute('href') : ''
+      };
+      var slides = $$('.ig-thumb', card).map(function (t) { return t.getAttribute('data-src'); }).filter(Boolean);
+      if (slides.length) d.slides = slides;
+      return d;
+    });
+
+    c.packCards = $$('#railPack > article').map(function (card) {
+      var meta = { title: card.querySelector('.pk-meta h4') ? card.querySelector('.pk-meta h4').textContent.trim() : '', desc: card.querySelector('.pk-meta p') ? card.querySelector('.pk-meta p').textContent.trim() : '' };
+      var stage = card.querySelector('.pk-stage');
+      if (stage && stage.classList.contains('photo')) {
+        var im = stage.querySelector('img');
+        return { type: 'photo', image: im ? im.getAttribute('src') : '', title: meta.title, desc: meta.desc };
+      }
+      var pack = stage ? stage.querySelector('.pack') : null;
+      var d = { type: 'pack', shape: pack ? (pack.className.replace('pack', '').trim() || 'pouch') : 'pouch', bg: stage ? (stage.style.background || stage.style.backgroundColor || '') : '', p1: pack ? pack.style.getPropertyValue('--p1').trim() : '', p2: pack ? pack.style.getPropertyValue('--p2').trim() : '', title: meta.title, desc: meta.desc };
+      if (pack) {
+        var lid = pack.style.getPropertyValue('--lid').trim(); if (lid) d.lid = lid;
+        var seal = pack.querySelector('.seal'); if (seal) d.seal = seal.textContent.trim();
+        ['pb', 'pn', 'ps', 'pw'].forEach(function (k) { var el = pack.querySelector('.' + k); d[k] = el ? el.textContent.trim() : ''; });
+      }
+      return d;
+    });
+
+    c.socialCards = $$('#railSocial > article').map(function (card) {
+      var base = {
+        av: card.querySelector('.post-head .av') ? card.querySelector('.post-head .av').textContent.trim() : '',
+        name: card.querySelector('.post-head b') ? card.querySelector('.post-head b').textContent.trim() : '',
+        label: card.querySelector('.post-head small') ? card.querySelector('.post-head small').textContent.trim() : '',
+        captionHtml: card.querySelector('.post-cap p') ? card.querySelector('.post-cap p').innerHTML : ''
+      };
+      var media = card.querySelector('.post-media');
+      if (media) {
+        base.type = 'media';
+        var im = media.querySelector('img'); base.image = im ? im.getAttribute('src') : '';
+        var off = media.querySelector('.offer'); base.offer = off ? off.textContent.trim() : '';
+        return base;
+      }
+      var artEl = card.querySelector('.post-art');
+      base.type = 'art';
+      if (artEl) {
+        base.p1 = artEl.style.getPropertyValue('--p1').trim(); base.p2 = artEl.style.getPropertyValue('--p2').trim();
+        base.artTitle = artEl.querySelector('b') ? artEl.querySelector('b').textContent.trim() : '';
+        $$(':scope > span', artEl).forEach(function (sp) { if (!sp.classList.contains('pa-off') && !sp.classList.contains('pa-icon')) base.artSub = sp.textContent.trim(); });
+        var po = artEl.querySelector('.pa-off'); base.offer = po ? po.textContent.trim() : '';
+      }
+      return base;
+    });
+
+    c.adsCards = $$('#railAds > article').map(function (card) {
+      var a = card.querySelector('a.ad-photo'), im = card.querySelector('.ad-photo img');
+      return {
+        title: card.querySelector('.pk-meta h4') ? card.querySelector('.pk-meta h4').textContent.trim() : '',
+        desc: card.querySelector('.pk-meta p') ? card.querySelector('.pk-meta p').textContent.trim() : '',
+        image: im ? im.getAttribute('src') : '',
+        link: a ? a.getAttribute('href') : ''
+      };
+    });
+
+    c.logoCards = $$('#railLogo > article').map(function (card) {
+      var stage = card.querySelector('.logo-stage');
+      var mark = stage ? stage.querySelector('.mark') : null;
+      return {
+        nameHtml: stage && stage.querySelector('b') ? stage.querySelector('b').innerHTML : '',
+        small: stage && stage.querySelector('small') ? stage.querySelector('small').textContent.trim() : '',
+        bg: stage ? stage.style.getPropertyValue('--bg').trim() : '', fg: stage ? stage.style.getPropertyValue('--fg').trim() : '', ac: stage ? stage.style.getPropertyValue('--ac').trim() : '',
+        shape: mark && mark.classList.contains('sq') ? 'sq' : 'round',
+        title: card.querySelector('.logo-meta h4') ? card.querySelector('.logo-meta h4').textContent.trim() : '',
+        desc: card.querySelector('.logo-meta p') ? card.querySelector('.logo-meta p').textContent.trim() : ''
+      };
+    });
+
+    c.web = {
+      headingHtml: $('.ws-head h3') ? $('.ws-head h3').innerHTML : '',
+      intro: $('.ws-head p') ? $('.ws-head p').textContent.trim() : '',
+      chips: $$('.ws-chips span').map(function (s) { return s.textContent.replace(/^\d+/, '').trim(); }),
+      cards: $$('.ws-grid .work-card').map(function (card) {
+        var d = { title: card.querySelector('h3') ? card.querySelector('h3').textContent.trim() : '', desc: card.querySelector('.meta p') ? card.querySelector('.meta p').textContent.trim() : '', tag: card.querySelector('.tag') ? card.querySelector('.tag').textContent.trim() : '' };
+        var im = card.querySelector('.thumb img'); if (im) d.image = im.getAttribute('src');
+        return d;
+      })
+    };
+
+    c.brandsSection = {
+      headingHtml: $('#brands .sec-head h2') ? $('#brands .sec-head h2').innerHTML : '',
+      intro: $('#brands .sec-head p') ? $('#brands .sec-head p').textContent.trim() : ''
+    };
+    c.brands = $$('.brand-grid > article').map(function (tile) {
+      var im = tile.querySelector('.bimg img');
+      return {
+        name: tile.querySelector('h3') ? tile.querySelector('h3').textContent.trim() : '',
+        initials: tile.querySelector('.bmark') ? tile.querySelector('.bmark').textContent.trim() : '',
+        b1: tile.style.getPropertyValue('--b1').trim(), b2: tile.style.getPropertyValue('--b2').trim(),
+        image: im ? im.getAttribute('src') : '',
+        detail: tile.querySelector('.bbody > p') ? tile.querySelector('.bbody > p').textContent.trim() : '',
+        tag: tile.querySelector('.btag') ? tile.querySelector('.btag').textContent.trim() : ''
+      };
+    });
+
+    c.why = {
+      headingHtml: $('#why-us .sec-head h2') ? $('#why-us .sec-head h2').innerHTML : '',
+      intro: $('#why-us .sec-head p') ? $('#why-us .sec-head p').textContent.trim() : '',
+      cards: $$('.why-card').map(function (card) {
+        return { title: card.querySelector('h3') ? card.querySelector('h3').textContent.trim() : '', desc: card.querySelector('p') ? card.querySelector('p').textContent.trim() : '' };
+      }),
+      bandText: $('.why-band p') ? $('.why-band p').textContent.trim() : '',
+      bandBtn: btnLabel($('.why-band .btn'))
+    };
+
+    c.who = {
+      headingHtml: $('#who-we-are .sec-head h2') ? $('#who-we-are .sec-head h2').innerHTML : '',
+      paragraphs: $$('.who-copy > p').map(function (p) { return p.innerHTML; }),
+      values: $$('.value-card').map(function (card) {
+        return { title: card.querySelector('h3') ? card.querySelector('h3').textContent.trim() : '', desc: card.querySelector('p') ? card.querySelector('p').textContent.trim() : '' };
+      }),
+      rolesTitle: $('.team-strip h3') ? $('.team-strip h3').textContent.trim() : '',
+      roles: $$('.roles li').map(function (li) { return li.textContent.replace(/^\d+/, '').trim(); })
+    };
+
+    var rows = $$('.contact-details > *');
+    c.contact = {
+      headingHtml: $('#contact .sec-head h2') ? $('#contact .sec-head h2').innerHTML : '',
+      intro: $('#contact .sec-head p') ? $('#contact .sec-head p').textContent.trim() : '',
+      steps: $$('.next-steps .ns').map(function (ns) {
+        return { title: ns.querySelector('h3') ? ns.querySelector('h3').textContent.trim() : '', desc: ns.querySelector('p') ? ns.querySelector('p').textContent.trim() : '' };
+      }),
+      phoneDisplay: rowValue(rows[0]),
+      phoneLink: rows[0] && rows[0].getAttribute ? (rows[0].getAttribute('href') || 'tel:+918368737562') : 'tel:+918368737562',
+      whatsappDisplay: rowValue(rows[1]),
+      whatsappLink: rows[1] && rows[1].getAttribute ? (rows[1].getAttribute('href') || '') : '',
+      email: rowValue(rows[2]),
+      instagramDisplay: rowValue(rows[3]),
+      instagramUrl: rows[3] && rows[3].getAttribute ? (rows[3].getAttribute('href') || '') : '',
+      address: rowValue(rows[4]),
+      noteHtml: $('.contact-note') ? $('.contact-note').innerHTML : '',
+      serviceOptions: $$('#csList .cs-opt').map(function (o) { return o.getAttribute('data-value'); })
+    };
+
+    c.footer = {
+      about: $('footer.site .footer-grid > div:first-child > p') ? $('footer.site .footer-grid > div:first-child > p').textContent.trim() : '',
+      ctaText: $('.footer-cta > p') ? $('.footer-cta > p').textContent.trim() : ''
+    };
+    return c;
+  }
+
+  /* ---------------- Form building blocks ---------------- */
+  function el(tag, cls, html) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (html != null) e.innerHTML = html;
+    return e;
+  }
+  function fieldWrap(label, control, hint) {
+    var w = el('div', 'adm-field');
+    var l = el('label', null, esc(label));
+    w.appendChild(l);
+    w.appendChild(control);
+    if (hint) { var h = el('span', 'hint', esc(hint)); w.appendChild(h); }
+    return w;
+  }
+  function bindInput(inp, path) {
+    inp.value = getPath(state.content, path) == null ? '' : getPath(state.content, path);
+    inp.addEventListener('input', function () { setPath(state.content, path, inp.value); markDirty(); });
+    return inp;
+  }
+  function fText(path, label, hint) {
+    var inp = el('input'); inp.type = 'text';
+    return fieldWrap(label, bindInput(inp, path), hint);
+  }
+  function fArea(path, label, hint, rows) {
+    var inp = el('textarea'); inp.rows = rows || 3;
+    return fieldWrap(label, bindInput(inp, path), hint);
+  }
+  function fLines(path, label, hint) {
+    var inp = el('textarea'); inp.rows = 4;
+    var arr = getPath(state.content, path);
+    inp.value = Array.isArray(arr) ? arr.join('\n') : '';
+    inp.addEventListener('input', function () {
+      setPath(state.content, path, inp.value.split('\n').map(function (s) { return s.trim(); }).filter(Boolean));
+      markDirty();
+    });
+    return fieldWrap(label, inp, hint || 'Har item ek nayi line pe likho.');
+  }
+  function fColor(path, label) {
+    var row = el('div', 'adm-color-row');
+    var pick = el('input'); pick.type = 'color';
+    var txt = el('input'); txt.type = 'text';
+    var v = getPath(state.content, path) || '#f2621c';
+    pick.value = /^#[0-9a-f]{6}$/i.test(v) ? v : '#f2621c';
+    txt.value = v;
+    pick.addEventListener('input', function () { txt.value = pick.value; setPath(state.content, path, pick.value); markDirty(); });
+    txt.addEventListener('input', function () {
+      setPath(state.content, path, txt.value); markDirty();
+      if (/^#[0-9a-f]{6}$/i.test(txt.value)) pick.value = txt.value;
+    });
+    row.appendChild(pick); row.appendChild(txt);
+    return fieldWrap(label, row);
+  }
+  function fImage(path, label, hint) {
+    var wrap = el('div');
+    var row = el('div', 'adm-img-row');
+    var img = el('img', 'adm-thumb'); img.alt = '';
+    var grow = el('div', 'grow');
+    var inp = el('input'); inp.type = 'text'; inp.placeholder = 'assets/… ya https://…';
+    inp.value = getPath(state.content, path) || '';
+    img.src = inp.value || '';
+    img.style.display = inp.value ? '' : 'none';
+    inp.addEventListener('input', function () {
+      setPath(state.content, path, inp.value); markDirty();
+      img.src = inp.value || ''; img.style.display = inp.value ? '' : 'none';
+    });
+    var up = el('label', 'adm-upload', '&#8682; Upload new image<input type="file" accept="image/*" />');
+    var file = up.querySelector('input');
+    file.addEventListener('change', function () {
+      if (!file.files || !file.files[0]) return;
+      handleUpload(file.files[0], function (url) {
+        inp.value = url;
+        setPath(state.content, path, url); markDirty();
+        img.src = url; img.style.display = '';
+      });
+      file.value = '';
+    });
+    grow.appendChild(inp); grow.appendChild(up);
+    row.appendChild(img); row.appendChild(grow);
+    wrap.appendChild(row);
+    return fieldWrap(label, wrap, hint || 'Image ka path likho, ya nayi image upload karo (GitHub token set ho to image repo me save hogi, warna data-URL bankar content ke andar rahegi).');
+  }
+  function fSelect(path, label, options) {
+    var sel = el('select');
+    sel.innerHTML = options.map(function (o) { return '<option value="' + esc(o[0]) + '">' + esc(o[1]) + '</option>'; }).join('');
+    sel.value = getPath(state.content, path) || options[0][0];
+    sel.addEventListener('change', function () { setPath(state.content, path, sel.value); markDirty(); });
+    return fieldWrap(label, sel);
+  }
+
+  /* Generic repeatable list editor: items at `path`, each rendered from `fields` */
+  function listEditor(path, fields, newItem, itemName) {
+    var container = el('div');
+    function render() {
+      container.innerHTML = '';
+      var items = getPath(state.content, path) || [];
+      items.forEach(function (item, idx) {
+        var card = el('div', 'adm-item');
+        var head = el('div', 'adm-item-head');
+        head.appendChild(el('span', 'n', String(idx + 1)));
+        head.appendChild(el('b', null, esc(itemName ? itemName(item, idx) : ('Item ' + (idx + 1)))));
+        var up = el('button', 'adm-mini', '&#8593;'); up.type = 'button'; up.title = 'Upar le jao';
+        var dn = el('button', 'adm-mini', '&#8595;'); dn.type = 'button'; dn.title = 'Neeche le jao';
+        var del = el('button', 'adm-mini del', 'Delete'); del.type = 'button';
+        up.addEventListener('click', function () { if (idx > 0) { items.splice(idx - 1, 0, items.splice(idx, 1)[0]); setPath(state.content, path, items); markDirty(); render(); } });
+        dn.addEventListener('click', function () { if (idx < items.length - 1) { items.splice(idx + 1, 0, items.splice(idx, 1)[0]); setPath(state.content, path, items); markDirty(); render(); } });
+        del.addEventListener('click', function () {
+          if (del.dataset.armed) { items.splice(idx, 1); setPath(state.content, path, items); markDirty(); render(); }
+          else { del.dataset.armed = '1'; del.textContent = 'Pakka delete?'; setTimeout(function () { del.dataset.armed = ''; del.textContent = 'Delete'; }, 2600); }
+        });
+        head.appendChild(up); head.appendChild(dn); head.appendChild(del);
+        card.appendChild(head);
+        fields.forEach(function (f) {
+          var p = path + '.' + idx + '.' + f.k;
+          var node;
+          if (f.t === 'area') node = fArea(p, f.label, f.hint, f.rows);
+          else if (f.t === 'color') node = fColor(p, f.label);
+          else if (f.t === 'image') node = fImage(p, f.label, f.hint);
+          else if (f.t === 'lines') node = fLines(p, f.label, f.hint);
+          else if (f.t === 'select') node = fSelect(p, f.label, f.options);
+          else node = fText(p, f.label, f.hint);
+          if (f.half) node.classList.add('adm-half');
+          card.appendChild(node);
+        });
+        container.appendChild(card);
+      });
+      var add = el('button', 'adm-btn ghost small', '+ Add New'); add.type = 'button';
+      add.addEventListener('click', function () {
+        var items2 = getPath(state.content, path) || [];
+        items2.push(JSON.parse(JSON.stringify(newItem)));
+        setPath(state.content, path, items2);
+        markDirty(); render();
+        container.lastElementChild && container.lastElementChild.previousElementSibling && container.lastElementChild.previousElementSibling.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+      container.appendChild(add);
+    }
+    render();
+    return container;
+  }
+
+  function panelHead(panel, title, sub) {
+    panel.appendChild(el('h2', null, esc(title)));
+    if (sub) panel.appendChild(el('p', 'adm-sub', esc(sub)));
+  }
+
+  /* ---------------- Tabs & panels ---------------- */
+  var PRESETS = [
+    { name: 'GrowMark Orange', accent: '#f2621c', deep: '#d94e0b', soft: '#fff1e8' },
+    { name: 'Ocean Blue', accent: '#0e7fd9', deep: '#0a5fad', soft: '#e8f3fd' },
+    { name: 'Emerald Green', accent: '#0e9f6e', deep: '#0b7d57', soft: '#e7f7f0' },
+    { name: 'Crimson Red', accent: '#dc2626', deep: '#b91c1c', soft: '#fdecec' },
+    { name: 'Royal Indigo', accent: '#4f46e5', deep: '#3f37c9', soft: '#eeeafd' },
+    { name: 'Rose Pink', accent: '#db2777', deep: '#b31c5f', soft: '#fdeef6' }
+  ];
+
+  var TABS = [
+    { id: 'theme', label: 'Theme & Logo', build: function (p) {
+      panelHead(p, 'Theme & Logo', 'Site ka main rang (accent colour) yahan se badlo — buttons, headings ke orange hisse, badges, sab isi rang se bante hain. Ek ready theme chuno ya apna rang banao.');
+      var presets = el('div', 'adm-presets');
+      PRESETS.forEach(function (pr) {
+        var b = el('button', 'adm-preset', '<i style="--pc:' + pr.accent + '"></i>' + esc(pr.name));
+        b.type = 'button';
+        b.addEventListener('click', function () {
+          setPath(state.content, 'theme.accent', pr.accent);
+          setPath(state.content, 'theme.accentDeep', pr.deep);
+          setPath(state.content, 'theme.accentSoft', pr.soft);
+          markDirty(); buildUI(true);
+          setStatus('Theme "' + pr.name + '" laga diya — Publish karne pe live site pe dikhega.', 'ok');
+        });
+        presets.appendChild(b);
+      });
+      p.appendChild(presets);
+      p.appendChild(fColor('theme.accent', 'Accent colour (main)'));
+      p.appendChild(fColor('theme.accentDeep', 'Accent colour (dark / hover)'));
+      p.appendChild(fColor('theme.accentSoft', 'Accent colour (halka background)'));
+      p.appendChild(fImage('theme.logo', 'Site logo image', 'Logo preloader, side nav aur footer — teeno jagah yehi image dikhti hai.'));
+    } },
+    { id: 'hero', label: 'Hero & Marquee', build: function (p) {
+      panelHead(p, 'Hero Section', 'Site ke sabse upar wala hissa — badi heading, tagline, buttons aur numbers.');
+      p.appendChild(fText('hero.tag', 'Chhota tag (upar wali pill)', 'Jaise: Digital Marketing × Graphic Design'));
+      p.appendChild(fArea('hero.titleHtml', 'Badi heading (HTML)', 'Line todne ke liye <br /> use karo. Orange word ke liye: <span class="accent">word</span> · Outline word ke liye: <span class="outline">word</span>', 3));
+      p.appendChild(fArea('hero.lede', 'Heading ke neeche wala paragraph', null, 3));
+      var g = el('div', 'adm-grid2');
+      g.appendChild(fText('hero.btnPrimary', 'Pehla button (orange)'));
+      g.appendChild(fText('hero.btnSecondary', 'Doosra button'));
+      p.appendChild(g);
+      p.appendChild(el('h3', null, 'Numbers (stats)'));
+      p.appendChild(listEditor('hero.stats', [
+        { k: 'value', label: 'Number' }, { k: 'label', label: 'Uske neeche ki line' }
+      ], { value: '0', label: '' }, function (it) { return 'Stat — ' + (it.value || ''); }));
+      p.appendChild(el('hr', 'adm-divider'));
+      p.appendChild(el('h3', null, 'Marquee (chalti hui patti)'));
+      p.appendChild(fLines('marquee', 'Marquee items', 'Orange patti me chalne wale shabd — har item ek line pe.'));
+    } },
+    { id: 'services', label: 'Services', build: function (p) {
+      panelHead(p, 'Services Section', 'Heading, intro aur saare 8 service cards — title, description aur bullet points.');
+      p.appendChild(fArea('services.headingHtml', 'Section heading (HTML)', 'Orange word: <span class="accent">word</span>', 2));
+      p.appendChild(fArea('services.intro', 'Intro paragraph', null, 3));
+      var g = el('div', 'adm-grid2');
+      g.appendChild(fText('services.groups.0', 'Group 1 ka naam'));
+      g.appendChild(fText('services.groups.1', 'Group 2 ka naam'));
+      p.appendChild(g);
+      p.appendChild(el('h3', null, 'Service cards (pehle 4 = Group 1, baaki 4 = Group 2)'));
+      p.appendChild(listEditor('services.cards', [
+        { k: 'title', label: 'Service ka naam' },
+        { k: 'desc', t: 'area', label: 'Description', rows: 2 },
+        { k: 'points', t: 'lines', label: 'Bullet points', hint: 'Har point ek line pe.' }
+      ], { title: 'New Service', desc: '', points: [] }, function (it) { return it.title || 'Service'; }));
+    } },
+    { id: 'about', label: 'About', build: function (p) {
+      panelHead(p, 'About Section', '"About GrowMark" wala hissa — paragraphs, tick-list aur "How we work" ke 4 steps.');
+      p.appendChild(fArea('about.headingHtml', 'Section heading (HTML)', 'Orange word: <span class="accent">word</span>', 2));
+      p.appendChild(fLines('about.paragraphs', 'Paragraphs (HTML allowed)', 'Har paragraph ek line pe likho — beech me Enter dabane se naya paragraph nahi, nayi line banegi, isliye har paragraph ko ek hi lambi line me rakho. Bold ke liye <strong>word</strong>.'));
+      p.appendChild(fLines('about.checklist', 'Tick wali list', 'Har item ek line pe.'));
+      p.appendChild(fText('about.panelTitle', '"How we work" box ka title'));
+      p.appendChild(fArea('about.panelIntro', 'Box ka intro', null, 2));
+      p.appendChild(el('h3', null, 'Process steps'));
+      p.appendChild(listEditor('about.steps', [
+        { k: 'title', label: 'Step ka naam' }, { k: 'desc', t: 'area', label: 'Description', rows: 2 }
+      ], { title: 'New Step', desc: '' }, function (it) { return it.title || 'Step'; }));
+    } },
+    { id: 'portfolio', label: 'Portfolio Text', build: function (p) {
+      panelHead(p, 'Portfolio — Headings & Text', 'Portfolio section ki heading aur har row (Instagram, Packaging, Social, Meta Ads, Logo) ka title, count aur upar wala text. Cards alag tabs me hain.');
+      p.appendChild(fArea('portfolio.headingHtml', 'Section heading (HTML)', 'Orange word: <span class="accent">word</span>', 2));
+      p.appendChild(fArea('portfolio.intro', 'Section intro', null, 3));
+      [['insta', 'Instagram row'], ['pack', 'Packaging row'], ['social', 'Social Media row'], ['ads', 'Meta Ads row'], ['logo', 'Logo row']].forEach(function (pair) {
+        p.appendChild(el('h3', null, pair[1]));
+        var g = el('div', 'adm-grid2');
+        g.appendChild(fText('portfolio.' + pair[0] + '.title', 'Row ka title'));
+        g.appendChild(fText('portfolio.' + pair[0] + '.count', 'Count badge (jaise "18 posts")'));
+        p.appendChild(g);
+        p.appendChild(fArea('portfolio.' + pair[0] + '.sub', 'Row ke upar wala text (HTML allowed)', null, 3));
+      });
+    } },
+    { id: 'insta', label: 'Instagram Cards', build: function (p) {
+      panelHead(p, 'Instagram Cards (@growmark_media)', 'Har card ka label, title, caption, photo aur Instagram link. Naya post add karne ke liye "+ Add New" dabao.');
+      p.appendChild(listEditor('instaCards', [
+        { k: 'label', label: 'Chhota label (jaise "Packaging · Client Work")' },
+        { k: 'title', label: 'Post title' },
+        { k: 'image', t: 'image', label: 'Photo' },
+        { k: 'captionHtml', t: 'area', label: 'Caption (growmark_media ke baad wala hissa, HTML allowed)', rows: 2 },
+        { k: 'link', label: 'Instagram post link' },
+        { k: 'slides', t: 'lines', label: 'Carousel slides (image paths)', hint: 'Sirf carousel posts ke liye — har slide ka path ek line pe. Pehli slide hi cover photo hoti hai.' }
+      ], { label: '', title: 'New Post', image: '', captionHtml: '', link: 'https://www.instagram.com/growmark_media/' }, function (it) { return it.title || 'Post'; }));
+    } },
+    { id: 'pack', label: 'Packaging Cards', build: function (p) {
+      panelHead(p, 'Packaging Cards', 'Do type ke cards hain: "Photo" (asli photo) aur "Design Pack" (rangon se bana pack — pouch/jar/box/carton). Design Pack ke rang aur pack pe likha text yahan se badlo.');
+      p.appendChild(listEditor('packCards', [
+        { k: 'type', t: 'select', label: 'Card type', options: [['photo', 'Photo card'], ['pack', 'Design Pack (colours)']] },
+        { k: 'title', label: 'Card title' },
+        { k: 'desc', t: 'area', label: 'Card description', rows: 2 },
+        { k: 'image', t: 'image', label: 'Photo (sirf Photo card ke liye)' },
+        { k: 'shape', t: 'select', label: 'Pack shape (Design Pack ke liye)', options: [['pouch', 'Pouch'], ['jar', 'Jar'], ['box', 'Box'], ['carton', 'Carton (milk wala)']] },
+        { k: 'bg', t: 'color', label: 'Card background rang' },
+        { k: 'p1', t: 'color', label: 'Pack rang 1 (upar)' },
+        { k: 'p2', t: 'color', label: 'Pack rang 2 (neeche)' },
+        { k: 'lid', t: 'color', label: 'Jar ka dhakkan rang (sirf jar ke liye)' },
+        { k: 'seal', label: 'Seal ka text (gol wala, khaali = koi seal nahi)' },
+        { k: 'pb', label: 'Pack pe brand naam (chhota, upar)' },
+        { k: 'pn', label: 'Pack pe product naam (bada)' },
+        { k: 'ps', label: 'Pack pe chhoti line' },
+        { k: 'pw', label: 'Pack pe weight badge (jaise 500 g)' }
+      ], { type: 'photo', title: 'New Packaging', desc: '', image: '' }, function (it) { return it.title || 'Pack'; }));
+    } },
+    { id: 'social', label: 'Social Posts', build: function (p) {
+      panelHead(p, 'Social Media Post Cards', 'Do type: "Photo post" (photo + offer badge) aur "Design post" (rangon wala design + bada title).');
+      p.appendChild(listEditor('socialCards', [
+        { k: 'type', t: 'select', label: 'Card type', options: [['media', 'Photo post'], ['art', 'Design post (colours)']] },
+        { k: 'av', label: 'Avatar initials (2 akshar, jaise AS)' },
+        { k: 'name', label: 'Brand naam' },
+        { k: 'label', label: 'Chhota label (jaise "Travel Agency")' },
+        { k: 'image', t: 'image', label: 'Photo (Photo post ke liye)' },
+        { k: 'p1', t: 'color', label: 'Design rang 1 (Design post)' },
+        { k: 'p2', t: 'color', label: 'Design rang 2 (Design post)' },
+        { k: 'artTitle', label: 'Design post ka bada title' },
+        { k: 'artSub', label: 'Design post ki chhoti line' },
+        { k: 'offer', label: 'Offer badge (jaise "NEW LAUNCH" ya "Agra Tour · ₹9,999")' },
+        { k: 'captionHtml', t: 'area', label: 'Caption (HTML allowed — pehle <b>username</b> likho)', rows: 2 }
+      ], { type: 'media', av: 'GM', name: 'New Brand', label: '', image: '', offer: '', captionHtml: '' }, function (it) { return it.name || 'Post'; }));
+    } },
+    { id: 'ads', label: 'Meta Ads Cards', build: function (p) {
+      panelHead(p, 'Meta Ads Cards', 'Dashboard wale cards — yahi woh jagah hai jahan asli dashboard screenshots lagane the. Card ki image "Upload new image" se badlo, title aur numbers neeche wale text me hain.');
+      p.appendChild(listEditor('adsCards', [
+        { k: 'title', label: 'Card title' },
+        { k: 'desc', t: 'area', label: 'Numbers / description', rows: 2 },
+        { k: 'image', t: 'image', label: 'Dashboard image' },
+        { k: 'link', label: 'Card click pe khulne wala link' }
+      ], { title: 'New Campaign', desc: '', image: '', link: 'https://www.instagram.com/p/DfWr74mH9OH/' }, function (it) { return it.title || 'Ad card'; }));
+    } },
+    { id: 'logo', label: 'Logo Cards', build: function (p) {
+      panelHead(p, 'Logo & Branding Cards', 'Har logo card ke rang, naam aur text. Naam me doosra rang laane ke liye <em>word</em> use karo.');
+      p.appendChild(listEditor('logoCards', [
+        { k: 'nameHtml', label: 'Logo naam (HTML — <em>word</em> = rang wala hissa)' },
+        { k: 'small', label: 'Naam ke neeche chhoti line' },
+        { k: 'bg', t: 'color', label: 'Card background rang' },
+        { k: 'fg', t: 'color', label: 'Naam ka rang' },
+        { k: 'ac', t: 'color', label: 'Icon / dusre rang ka hissa' },
+        { k: 'shape', t: 'select', label: 'Icon shape', options: [['round', 'Gol (circle)'], ['sq', 'Chokor (square)']] },
+        { k: 'title', label: 'Card title (neeche)' },
+        { k: 'desc', t: 'area', label: 'Card description', rows: 2 }
+      ], { nameHtml: 'New<em>Brand</em>', small: '', bg: '#ffffff', fg: '#131315', ac: '#f2621c', shape: 'round', title: 'New Logo', desc: '' }, function (it) { return it.title || 'Logo'; }));
+    } },
+    { id: 'web', label: 'Web & UI/UX', build: function (p) {
+      panelHead(p, 'Website Design & UI/UX Box', 'Portfolio ke andar wala kaala box — heading, chips aur website cards.');
+      p.appendChild(fArea('web.headingHtml', 'Box heading (HTML)', 'Orange word: <span class="accent">word</span>', 2));
+      p.appendChild(fArea('web.intro', 'Box intro', null, 3));
+      p.appendChild(fLines('web.chips', 'Chips (chhoti gol label list)', 'Har chip ek line pe — number apne aap lag jayega.'));
+      p.appendChild(el('h3', null, 'Website cards'));
+      p.appendChild(listEditor('web.cards', [
+        { k: 'title', label: 'Card title' },
+        { k: 'desc', t: 'area', label: 'Description', rows: 2 },
+        { k: 'tag', label: 'Tag (jaise E-commerce)' },
+        { k: 'image', t: 'image', label: 'Photo (jo cards photo wale hain, unke liye)' }
+      ], { title: 'New Website', desc: '', tag: 'Website' }, function (it) { return it.title || 'Website'; }));
+    } },
+    { id: 'brands', label: 'Brands', build: function (p) {
+      panelHead(p, 'Brands We\'ve Worked With', 'Section ki heading aur saare brand tiles — photo, naam, detail aur service tag. Naya brand "+ Add New" se jodo.');
+      p.appendChild(fArea('brandsSection.headingHtml', 'Section heading (HTML)', 'Orange word: <span class="accent">word</span>', 2));
+      p.appendChild(fArea('brandsSection.intro', 'Section intro', null, 2));
+      p.appendChild(listEditor('brands', [
+        { k: 'name', label: 'Brand naam' },
+        { k: 'initials', label: 'Initials (gol mark me, jaise AS)' },
+        { k: 'image', t: 'image', label: 'Brand photo' },
+        { k: 'detail', t: 'area', label: 'Detail line', rows: 2 },
+        { k: 'tag', label: 'Service tag (jaise Packaging Design)' },
+        { k: 'b1', t: 'color', label: 'Mark rang 1' },
+        { k: 'b2', t: 'color', label: 'Mark rang 2' }
+      ], { name: 'New Brand', initials: 'NB', image: '', detail: '', tag: 'Graphic Design', b1: '#f2621c', b2: '#b91c1c' }, function (it) { return it.name || 'Brand'; }));
+    } },
+    { id: 'why', label: 'Why & Who', build: function (p) {
+      panelHead(p, 'Why Choose Us + Who We Are', 'Dono sections ke headings, cards aur text.');
+      p.appendChild(el('h3', null, 'Why Choose Us'));
+      p.appendChild(fArea('why.headingHtml', 'Heading (HTML)', 'Orange word: <span class="accent">word</span>', 2));
+      p.appendChild(fArea('why.intro', 'Intro', null, 2));
+      p.appendChild(listEditor('why.cards', [
+        { k: 'title', label: 'Card title' }, { k: 'desc', t: 'area', label: 'Description', rows: 2 }
+      ], { title: 'New Reason', desc: '' }, function (it) { return it.title || 'Reason'; }));
+      p.appendChild(fArea('why.bandText', 'Orange band ka text', null, 2));
+      p.appendChild(fText('why.bandBtn', 'Orange band ke button ka text'));
+      p.appendChild(el('hr', 'adm-divider'));
+      p.appendChild(el('h3', null, 'Who We Are'));
+      p.appendChild(fArea('who.headingHtml', 'Heading (HTML)', 'Orange word: <span class="accent">word</span>', 2));
+      p.appendChild(fLines('who.paragraphs', 'Paragraphs (HTML allowed)', 'Har paragraph ek hi lambi line me rakho. Bold: <strong>word</strong>'));
+      p.appendChild(listEditor('who.values', [
+        { k: 'title', label: 'Value title' }, { k: 'desc', t: 'area', label: 'Description', rows: 2 }
+      ], { title: 'New Value', desc: '' }, function (it) { return it.title || 'Value'; }));
+      p.appendChild(fText('who.rolesTitle', '"Skills" strip ka title'));
+      p.appendChild(fLines('who.roles', 'Skills list', 'Har skill ek line pe — number apne aap lagega.'));
+    } },
+    { id: 'contact', label: 'Contact & Footer', build: function (p) {
+      panelHead(p, 'Contact & Footer', 'Phone, WhatsApp, email, Instagram, address — ye values contact section, footer aur floating buttons, teeno jagah apne aap update ho jati hain.');
+      p.appendChild(fArea('contact.headingHtml', 'Contact heading (HTML)', 'Orange word: <span class="accent">word</span>', 2));
+      p.appendChild(fArea('contact.intro', 'Contact intro', null, 2));
+      p.appendChild(el('h3', null, '3 steps'));
+      p.appendChild(listEditor('contact.steps', [
+        { k: 'title', label: 'Step title' }, { k: 'desc', t: 'area', label: 'Description', rows: 2 }
+      ], { title: 'New Step', desc: '' }, function (it) { return it.title || 'Step'; }));
+      var g = el('div', 'adm-grid2');
+      g.appendChild(fText('contact.phoneDisplay', 'Phone (dikhne wala)'));
+      g.appendChild(fText('contact.phoneLink', 'Phone link (tel:+91…)'));
+      g.appendChild(fText('contact.whatsappDisplay', 'WhatsApp (dikhne wala)'));
+      g.appendChild(fText('contact.whatsappLink', 'WhatsApp link (https://wa.me/…)'));
+      g.appendChild(fText('contact.email', 'Email'));
+      g.appendChild(fText('contact.address', 'Address'));
+      g.appendChild(fText('contact.instagramDisplay', 'Instagram handle'));
+      g.appendChild(fText('contact.instagramUrl', 'Instagram profile link'));
+      p.appendChild(g);
+      p.appendChild(fArea('contact.noteHtml', 'Form ke neeche wala note (HTML allowed)', null, 3));
+      p.appendChild(fLines('contact.serviceOptions', 'Form ke "What do you need?" options', 'Har option ek line pe. Ye list enquiry form ke dropdown me dikhti hai.'));
+      p.appendChild(el('hr', 'adm-divider'));
+      p.appendChild(el('h3', null, 'Footer'));
+      p.appendChild(fArea('footer.about', 'Footer ka about text', null, 2));
+      p.appendChild(fArea('footer.ctaText', 'Footer "Contact Us" ke neeche wala text', null, 2));
+    } },
+    { id: 'publish', label: 'Publish & Settings', build: buildPublish }
+  ];
+
+  function switchTab(i) {
+    state.tab = i;
+    $$('#admTabs .adm-tab').forEach(function (t, k) { t.classList.toggle('active', k === i); });
+    $$('#admPanels .adm-panel').forEach(function (pn, k) { pn.hidden = k !== i; });
+  }
+
+  function buildUI(keepTab) {
+    state.built = true;
+    var tabsEl = $('#admTabs'), panelsEl = $('#admPanels');
+    tabsEl.innerHTML = ''; panelsEl.innerHTML = '';
+    TABS.forEach(function (tab, i) {
+      var b = el('button', 'adm-tab' + (i === state.tab ? ' active' : ''), esc(tab.label));
+      b.type = 'button'; b.setAttribute('role', 'tab');
+      b.addEventListener('click', function () { switchTab(i); });
+      tabsEl.appendChild(b);
+      var panel = el('div', 'adm-panel');
+      panel.hidden = i !== state.tab;
+      try { tab.build(panel); } catch (e) { panel.appendChild(el('p', 'adm-err', 'Is section ka editor khul nahi paya: ' + e.message)); }
+      panelsEl.appendChild(panel);
+    });
+    if (!keepTab) switchTab(state.tab);
+  }
+
+  /* ---------------- GitHub publishing ---------------- */
+  function ghSettingsFromUI() {
+    var o = $('#ghOwner'), r = $('#ghRepo'), b = $('#ghBranch'), pth = $('#ghPath');
+    if (o) state.gh = { owner: o.value.trim(), repo: r.value.trim(), branch: b.value.trim() || 'main', path: pth.value.trim() || 'assets/content.json' };
+    try { localStorage.setItem(GH_KEY, JSON.stringify(state.gh)); } catch (e) {}
+    return state.gh;
+  }
+  function ghToken() {
+    var t = $('#ghToken');
+    return t ? t.value.trim() : (localStorage.getItem(TOKEN_KEY) || '');
+  }
+  function ghApi(path, opts) {
+    opts = opts || {};
+    opts.headers = {
+      'Accept': 'application/vnd.github+json',
+      'Authorization': 'Bearer ' + ghToken(),
+      'Content-Type': 'application/json'
+    };
+    return fetch('https://api.github.com' + path, opts).then(function (res) {
+      return res.text().then(function (txt) {
+        var data = null;
+        try { data = JSON.parse(txt); } catch (e) {}
+        if (!res.ok) throw new Error((data && data.message) ? data.message : ('GitHub error ' + res.status));
+        return data;
+      });
+    });
+  }
+  function b64EncodeUnicode(str) {
+    var bytes = new TextEncoder().encode(str);
+    var bin = '';
+    var CHUNK = 0x8000;
+    for (var i = 0; i < bytes.length; i += CHUNK) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + CHUNK));
+    }
+    return btoa(bin);
+  }
+  function repoPath(p) {
+    return p.split('/').map(encodeURIComponent).join('/');
+  }
+
+  function handleUpload(file, done) {
+    var gh = ghSettingsFromUI();
+    var token = ghToken();
+    if (token && gh.owner && gh.repo) {
+      setStatus('Image GitHub pe upload ho rahi hai…', '');
+      var reader = new FileReader();
+      reader.onload = function () {
+        var dataUrl = String(reader.result || '');
+        var b64 = dataUrl.split(',')[1] || '';
+        var safeName = Date.now() + '-' + file.name.toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '');
+        var path = 'assets/uploads/' + safeName;
+        ghApi('/repos/' + gh.owner + '/' + gh.repo + '/contents/' + repoPath(path), {
+          method: 'PUT',
+          body: JSON.stringify({ message: 'Upload image via Admin Panel: ' + safeName, content: b64, branch: gh.branch })
+        }).then(function () {
+          setStatus('Image upload ho gayi: ' + path + ' — Publish karna mat bhoolna.', 'ok');
+          done(path);
+        }).catch(function (e) {
+          setStatus('Image upload fail: ' + e.message + ' — image data-URL ke roop me rakh di hai (file badi ho sakti hai).', 'bad');
+          done(dataUrl);
+        });
+      };
+      reader.readAsDataURL(file);
+    } else {
+      var r2 = new FileReader();
+      r2.onload = function () {
+        var du = String(r2.result || '');
+        setStatus('GitHub token nahi mila — image isi content ke andar data-URL bankar rahegi (' + Math.round(du.length / 1024) + ' KB). Behtar hoga: pehle Publish tab me token daalo, phir image upload karo.', '');
+        done(du);
+      };
+      r2.readAsDataURL(file);
+    }
+  }
+
+  function publish() {
+    var gh = ghSettingsFromUI();
+    var token = ghToken();
+    var log = $('#pubLog');
+    function plog(m) { if (log) log.textContent = m; setStatus(m, ''); }
+    if (!token) { plog('Pehle GitHub token daalo (Publish & Settings tab me neeche diya hai — token banana bilkul free hai, 2 minute lagte hain). Bina token ke "Download content.json" wala tareeka use kar sakte ho.'); switchTab(TABS.length - 1); return; }
+    if (!gh.owner || !gh.repo) { plog('GitHub owner aur repo ka naam bharna zaroori hai.'); return; }
+    var btn = $('#admPublishTop');
+    if (btn) btn.disabled = true;
+    plog('GitHub se jud rahe hain…');
+    var apiBase = '/repos/' + gh.owner + '/' + gh.repo + '/contents/' + repoPath(gh.path);
+    ghApi(apiBase + '?ref=' + encodeURIComponent(gh.branch), { method: 'GET' })
+      .then(function (cur) { return cur && cur.sha; })
+      .catch(function (e) { if (/not found/i.test(e.message)) return null; throw e; })
+      .then(function (sha) {
+        var payload = {
+          message: 'Update site content via Admin Panel',
+          content: b64EncodeUnicode(JSON.stringify(state.content, null, 2)),
+          branch: gh.branch
+        };
+        if (sha) payload.sha = sha;
+        return ghApi(apiBase, { method: 'PUT', body: JSON.stringify(payload) });
+      })
+      .then(function (res) {
+        state.dirty = false;
+        var msg = 'Publish ho gaya! Changes GitHub repo (' + gh.owner + '/' + gh.repo + ') me save ho gaye hain — live site pe ~1–2 minute me dikhenge.';
+        plog(msg + (res && res.content && res.content.html_url ? '\nFile: ' + res.content.html_url : ''));
+        setStatus(msg, 'ok');
+      })
+      .catch(function (e) {
+        plog('Publish fail ho gaya: ' + e.message + '\nCheck karo: token sahi hai? Token ko is repo pe "Contents: Read and write" permission mili hai? Repo/branch naam sahi hai?');
+        setStatus('Publish fail: ' + e.message, 'bad');
+      })
+      .then(function () { if (btn) btn.disabled = false; });
+  }
+
+  /* ---------------- Publish & Settings tab ---------------- */
+  function buildPublish(p) {
+    panelHead(p, 'Publish & Settings', 'Changes ko live site pe bhejna, GitHub connection, JSON backup aur admin password — sab yahan hai.');
+    var log = el('div', 'adm-log', 'Publish ka status yahan dikhega.'); log.id = 'pubLog';
+    var pubBtn = el('button', 'adm-btn', 'Publish to Site (GitHub)'); pubBtn.type = 'button';
+    pubBtn.addEventListener('click', publish);
+    var dlBtn = el('button', 'adm-btn ghost', 'Download content.json'); dlBtn.type = 'button';
+    dlBtn.addEventListener('click', function () {
+      var blob = new Blob([JSON.stringify(state.content, null, 2)], { type: 'application/json' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = 'content.json';
+      document.body.appendChild(a); a.click(); a.remove();
+      setStatus('content.json download ho gaya. Ise repo ke assets folder me daalne se bhi changes live ho jayenge.', 'ok');
+    });
+    var cpBtn = el('button', 'adm-btn ghost', 'Copy JSON'); cpBtn.type = 'button';
+    cpBtn.addEventListener('click', function () {
+      var txt = JSON.stringify(state.content, null, 2);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(function () { setStatus('JSON copy ho gaya.', 'ok'); }, function () { setStatus('Copy block ho gaya — Download wala button use karo.', 'bad'); });
+      }
+    });
+    var actions = el('div', 'adm-actions');
+    actions.appendChild(pubBtn); actions.appendChild(dlBtn); actions.appendChild(cpBtn);
+    p.appendChild(actions);
+    p.appendChild(log);
+
+    p.appendChild(el('hr', 'adm-divider'));
+    p.appendChild(el('h3', null, 'Import JSON (purana backup wapas lao)'));
+    p.appendChild(el('p', 'adm-sub', 'Pehle kabhi download ki hui content.json file chuno — panel usi se bhar jayega. Phir Publish karna hoga.'));
+    var imp = el('label', 'adm-upload', '&#8682; content.json file chuno<input type="file" accept="application/json,.json" />');
+    imp.querySelector('input').addEventListener('change', function () {
+      var f = this.files && this.files[0];
+      if (!f) return;
+      var r = new FileReader();
+      r.onload = function () {
+        try {
+          var parsed = JSON.parse(String(r.result));
+          if (!parsed || typeof parsed !== 'object') throw new Error('bad');
+          state.content = parsed;
+          markDirty(); buildUI(true);
+          setStatus('JSON import ho gaya — check karke Publish kar do.', 'ok');
+        } catch (e) { setStatus('Ye file sahi content.json nahi lagti.', 'bad'); }
+      };
+      r.readAsText(f);
+      this.value = '';
+    });
+    p.appendChild(imp);
+
+    p.appendChild(el('hr', 'adm-divider'));
+    p.appendChild(el('h3', null, 'GitHub Connection'));
+    p.appendChild(el('p', 'adm-sub', 'Panel changes ko seedha repo me save karta hai. Iske liye ek GitHub token chahiye (free, 2 minute): GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token → Repository access me sirf growmark-media repo chuno → Permissions me "Contents: Read and write" do → token copy karke yahan paste kar do. Token sirf is browser me save hota hai — site ke code ya repo me kabhi nahi jata.'));
+    function ghField(id, label, val, hint) {
+      var inp = el('input'); inp.type = 'text'; inp.id = id; inp.value = val || '';
+      inp.addEventListener('input', ghSettingsFromUI);
+      return fieldWrap(label, inp, hint);
+    }
+    var g2 = el('div', 'adm-grid2');
+    g2.appendChild(ghField('ghOwner', 'GitHub username (owner)', state.gh.owner));
+    g2.appendChild(ghField('ghRepo', 'Repo ka naam', state.gh.repo));
+    g2.appendChild(ghField('ghBranch', 'Branch', state.gh.branch));
+    g2.appendChild(ghField('ghPath', 'content.json ka path (repo ke andar)', state.gh.path));
+    p.appendChild(g2);
+    var tok = el('input'); tok.type = 'password'; tok.id = 'ghToken'; tok.autocomplete = 'off';
+    tok.placeholder = 'github_pat_… ya ghp_…';
+    tok.value = localStorage.getItem(TOKEN_KEY) || '';
+    p.appendChild(fieldWrap('GitHub token', tok, 'Token paste karte hi is browser me save ho jayega (agar neeche wala switch ON hai).'));
+    var remember = !!(localStorage.getItem(TOKEN_KEY));
+    var tog = el('button', 'adm-toggle', '<span class="pill"></span> Token is browser me yaad rakho');
+    tog.type = 'button'; tog.setAttribute('aria-pressed', remember ? 'true' : 'false');
+    function syncToken() {
+      if (tog.getAttribute('aria-pressed') === 'true') {
+        if (tok.value.trim()) localStorage.setItem(TOKEN_KEY, tok.value.trim());
+      } else localStorage.removeItem(TOKEN_KEY);
+    }
+    tog.addEventListener('click', function () {
+      var on = tog.getAttribute('aria-pressed') !== 'true';
+      tog.setAttribute('aria-pressed', on ? 'true' : 'false');
+      syncToken();
+      setStatus(on ? 'Token is browser me save rahega.' : 'Token is browser se hata diya gaya.', 'ok');
+    });
+    tok.addEventListener('input', syncToken);
+    p.appendChild(tog);
+    var testBtn = el('button', 'adm-btn ghost small', 'Connection Test Karo'); testBtn.type = 'button';
+    testBtn.addEventListener('click', function () {
+      var gh = ghSettingsFromUI();
+      if (!ghToken()) { setStatus('Pehle token daalo.', 'bad'); return; }
+      setStatus('GitHub se jud rahe hain…', '');
+      ghApi('/repos/' + gh.owner + '/' + gh.repo, { method: 'GET' })
+        .then(function (repo) { setStatus('Connection sahi hai — repo mila: ' + repo.full_name + ' (default branch: ' + repo.default_branch + '). Ab Publish kar sakte ho.', 'ok'); })
+        .catch(function (e) { setStatus('Connection fail: ' + e.message, 'bad'); });
+    });
+    p.appendChild(el('div', 'adm-actions')).appendChild(testBtn);
+
+    p.appendChild(el('hr', 'adm-divider'));
+    p.appendChild(el('h3', null, 'Preview — changes pehle yahin dekho'));
+    p.appendChild(el('p', 'adm-sub', 'Bina publish kiye changes site pe laga kar dekho (sirf is visit ke liye — publish nahi hoga, page reload karte hi purana content wapas). Panel me lautne ke liye footer ka "Admin Panel" link dabao ya address me #admin kholo.'));
+    var pvBtn = el('button', 'adm-btn ghost small', 'Preview Changes on Site'); pvBtn.type = 'button';
+    pvBtn.addEventListener('click', function () {
+      if (window.__gmApplyContent) {
+        window.__gmApplyContent(JSON.parse(JSON.stringify(state.content)));
+        window.location.hash = '#home';
+        window.scrollTo(0, 0);
+      }
+    });
+    p.appendChild(pvBtn);
+
+    p.appendChild(el('hr', 'adm-divider'));
+    p.appendChild(el('h3', null, 'Admin Password Badlo'));
+    var oldPw = el('input'); oldPw.type = 'password'; oldPw.id = 'pwOld'; oldPw.autocomplete = 'current-password';
+    var newPw = el('input'); newPw.type = 'password'; newPw.id = 'pwNew'; newPw.autocomplete = 'new-password';
+    var newPw2 = el('input'); newPw2.type = 'password'; newPw2.id = 'pwNew2'; newPw2.autocomplete = 'new-password';
+    p.appendChild(fieldWrap('Purana password', oldPw));
+    var g3 = el('div', 'adm-grid2');
+    g3.appendChild(fieldWrap('Naya password', newPw));
+    g3.appendChild(fieldWrap('Naya password (dobara)', newPw2));
+    p.appendChild(g3);
+    var pwBtn = el('button', 'adm-btn ghost small', 'Password Badlo'); pwBtn.type = 'button';
+    var pwMsg = el('p', 'adm-ok', '');
+    pwBtn.addEventListener('click', function () {
+      pwMsg.textContent = ''; pwMsg.className = 'adm-ok';
+      if (!newPw.value || newPw.value.length < 6) { pwMsg.textContent = 'Naya password kam se kam 6 characters ka rakho.'; pwMsg.className = 'adm-err'; return; }
+      if (newPw.value !== newPw2.value) { pwMsg.textContent = 'Naye password match nahi ho rahe.'; pwMsg.className = 'adm-err'; return; }
+      checkPw(oldPw.value).then(function (ok) {
+        if (!ok) { pwMsg.textContent = 'Purana password galat hai.'; pwMsg.className = 'adm-err'; return; }
+        saveAuth(newPw.value).then(function () {
+          oldPw.value = ''; newPw.value = ''; newPw2.value = '';
+          pwMsg.textContent = 'Password badal gaya — agli baar naye password se login hoga.';
+        });
+      });
+    });
+    var pwActs = el('div', 'adm-actions'); pwActs.appendChild(pwBtn);
+    p.appendChild(pwActs);
+    p.appendChild(pwMsg);
+  }
+
+  /* ---------------- Go ---------------- */
+  route();
+})();
