@@ -805,6 +805,7 @@
   ],
   "logoCards": [
     {
+      "image": "",
       "nameHtml": "ASH",
       "small": "Makhana · Client",
       "bg": "#eef7f1",
@@ -815,6 +816,7 @@
       "desc": "Client identity for the roasted makhana brand."
     },
     {
+      "image": "",
       "nameHtml": "AMUMA",
       "small": "Mountain Water · Client",
       "bg": "#eaf6ff",
@@ -825,6 +827,7 @@
       "desc": "A single droplet — client mark for the water brand."
     },
     {
+      "image": "",
       "nameHtml": "Chai <em>Adda</em>",
       "small": "Café & Snacks",
       "bg": "#fff7ea",
@@ -835,6 +838,7 @@
       "desc": "Warm adda vibes in a steaming-cup mark."
     },
     {
+      "image": "",
       "nameHtml": "Kesar <em>Jewels</em>",
       "small": "Fine Jewellery",
       "bg": "#171310",
@@ -845,6 +849,7 @@
       "desc": "Gold-on-black luxury identity for a jeweller."
     },
     {
+      "image": "",
       "nameHtml": "Aarogya",
       "small": "Clinic & Care",
       "bg": "#eef7f1",
@@ -855,6 +860,7 @@
       "desc": "A heartbeat line that promises care and trust."
     },
     {
+      "image": "",
       "nameHtml": "Yatra",
       "small": "Travel & Tours",
       "bg": "#eaf4ff",
@@ -865,6 +871,7 @@
       "desc": "Compass mark for a holiday travel brand."
     },
     {
+      "image": "",
       "nameHtml": "Zaika",
       "small": "Dhaba & Restaurant",
       "bg": "#2b1408",
@@ -875,6 +882,7 @@
       "desc": "A tandoor flame — hot, fresh, full of swaad."
     },
     {
+      "image": "",
       "nameHtml": "Sanskriti",
       "small": "Saree Boutique",
       "bg": "#fdf0f3",
@@ -885,6 +893,7 @@
       "desc": "A blooming motif for festive ethnic fashion."
     },
     {
+      "image": "",
       "nameHtml": "Fit<em>India</em>",
       "small": "Gym & Fitness",
       "bg": "#101014",
@@ -895,6 +904,7 @@
       "desc": "Electric bolt identity for a high-energy gym."
     },
     {
+      "image": "",
       "nameHtml": "Urban<em>Nest</em>",
       "small": "Real Estate",
       "bg": "#eef2f7",
@@ -905,6 +915,7 @@
       "desc": "Solid tower mark that buyers can trust."
     },
     {
+      "image": "",
       "nameHtml": "Pathshala",
       "small": "Coaching Institute",
       "bg": "#eef0ff",
@@ -915,6 +926,7 @@
       "desc": "An open book — learning, opened for all."
     },
     {
+      "image": "",
       "nameHtml": "Glow<em>Kraft</em>",
       "small": "Salon & Beauty",
       "bg": "#ffffff",
@@ -925,6 +937,7 @@
       "desc": "Scissor mark with a premium beauty feel."
     },
     {
+      "image": "",
       "nameHtml": "Kaju <em>King</em>",
       "small": "Dry Fruits",
       "bg": "#241a05",
@@ -935,6 +948,7 @@
       "desc": "A crown for the king of festive dry fruits."
     },
     {
+      "image": "",
       "nameHtml": "Tech<em>Setu</em>",
       "small": "Tech Startup",
       "bg": "#0b1220",

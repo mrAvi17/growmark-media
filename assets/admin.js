@@ -343,7 +343,9 @@
     c.logoCards = $$('#railLogo > article').map(function (card) {
       var stage = card.querySelector('.logo-stage');
       var mark = stage ? stage.querySelector('.mark') : null;
+      var limg = stage ? stage.querySelector('img.logo-img') : null;
       return {
+        image: limg ? (limg.getAttribute('src') || '') : '',
         nameHtml: stage && stage.querySelector('b') ? stage.querySelector('b').innerHTML : '',
         small: stage && stage.querySelector('small') ? stage.querySelector('small').textContent.trim() : '',
         bg: stage ? stage.style.getPropertyValue('--bg').trim() : '', fg: stage ? stage.style.getPropertyValue('--fg').trim() : '', ac: stage ? stage.style.getPropertyValue('--ac').trim() : '',
@@ -479,34 +481,46 @@
     row.appendChild(pick); row.appendChild(txt);
     return fieldWrap(label, row);
   }
-  function fImage(path, label, hint) {
-    var wrap = el('div');
-    var row = el('div', 'adm-img-row');
-    var img = el('img', 'adm-thumb'); img.alt = '';
-    var grow = el('div', 'grow');
-    var inp = el('input'); inp.type = 'text'; inp.placeholder = 'assets/… ya https://…';
-    inp.value = getPath(state.content, path) || '';
-    img.src = inp.value || '';
-    img.style.display = inp.value ? '' : 'none';
-    inp.addEventListener('input', function () {
-      setPath(state.content, path, inp.value); markDirty();
-      img.src = inp.value || ''; img.style.display = inp.value ? '' : 'none';
-    });
-    var up = el('label', 'adm-upload', '&#8682; Upload new image<input type="file" accept="image/*" />');
+  function fImage(path, label, hint, onUpload) {
+    var box = el('div', 'adm-img-box');
+    var img = el('img', 'adm-img-preview'); img.alt = '';
+    var empty = el('div', 'adm-img-empty', 'No Photo');
+    var side = el('div', 'adm-img-side');
+    var up = el('label', 'adm-upload-big', '&#8682; Upload Image<input type="file" accept="image/*" />');
     var file = up.querySelector('input');
+    var remove = el('button', 'adm-img-remove', 'Photo hatao'); remove.type = 'button';
+    var pathWrap = el('div', 'adm-img-path');
+    var inp = el('input'); inp.type = 'text'; inp.placeholder = 'Photo ka path / link (khud bhara jayega)';
+    inp.value = getPath(state.content, path) || '';
+    pathWrap.appendChild(inp);
+    function refresh() {
+      var v = inp.value || '';
+      var has = !!v;
+      img.src = v || '';
+      img.style.display = has ? '' : 'none';
+      empty.style.display = has ? 'none' : '';
+      remove.style.display = has ? '' : 'none';
+    }
+    inp.addEventListener('input', function () {
+      setPath(state.content, path, inp.value); markDirty(); refresh();
+    });
     file.addEventListener('change', function () {
       if (!file.files || !file.files[0]) return;
       handleUpload(file.files[0], function (url) {
         inp.value = url;
-        setPath(state.content, path, url); markDirty();
-        img.src = url; img.style.display = '';
+        setPath(state.content, path, url); markDirty(); refresh();
+        if (onUpload) onUpload(url);
       });
       file.value = '';
     });
-    grow.appendChild(inp); grow.appendChild(up);
-    row.appendChild(img); row.appendChild(grow);
-    wrap.appendChild(row);
-    return fieldWrap(label, wrap, hint || 'Image ka path likho, ya nayi image upload karo (GitHub token set ho to image repo me save hogi, warna data-URL bankar content ke andar rahegi).');
+    remove.addEventListener('click', function () {
+      inp.value = '';
+      setPath(state.content, path, ''); markDirty(); refresh();
+    });
+    side.appendChild(up); side.appendChild(remove); side.appendChild(pathWrap);
+    box.appendChild(img); box.appendChild(empty); box.appendChild(side);
+    refresh();
+    return fieldWrap(label, box, hint || 'Photo badalne ke liye bada orange "Upload Image" button dabao — photo khud lag jayegi. Phir upar "Publish / Submit" dabana hai.');
   }
   function fSelect(path, label, options) {
     var sel = el('select');
@@ -516,12 +530,16 @@
     return fieldWrap(label, sel);
   }
 
-  /* Generic repeatable list editor: items at `path`, each rendered from `fields` */
+  /* Generic repeatable list editor: items at `path`, each rendered from `fields`.
+     Fields with adv:true go inside a closed "Advanced" box so the card stays
+     simple: photo + title + text up front, colours wagera peeche. */
   function listEditor(path, fields, newItem, itemName) {
     var container = el('div');
     function render() {
       container.innerHTML = '';
       var items = getPath(state.content, path) || [];
+      var note = el('div', 'adm-list-note', 'Total ' + items.length + ' items hain. Har card me sabse upar PHOTO hai — "Upload Image" se badlo, neeche text badlo. Naya item jodne ke liye sabse neeche wala bada "+ Add New" button dabao. Ho jaye to upar "Publish / Submit" dabao.');
+      container.appendChild(note);
       items.forEach(function (item, idx) {
         var card = el('div', 'adm-item');
         var head = el('div', 'adm-item-head');
@@ -538,27 +556,48 @@
         });
         head.appendChild(up); head.appendChild(dn); head.appendChild(del);
         card.appendChild(head);
+        var advBox = null;
         fields.forEach(function (f) {
           var p = path + '.' + idx + '.' + f.k;
           var node;
           if (f.t === 'area') node = fArea(p, f.label, f.hint, f.rows);
           else if (f.t === 'color') node = fColor(p, f.label);
-          else if (f.t === 'image') node = fImage(p, f.label, f.hint);
+          else if (f.t === 'image') {
+            var cb = null;
+            if (f.autoSet) cb = function () {
+              setPath(state.content, path + '.' + idx + '.' + f.autoSet.k, f.autoSet.v);
+              var selWrap = card.querySelector('[data-field="' + f.autoSet.k + '"] select');
+              if (selWrap) selWrap.value = f.autoSet.v;
+              markDirty();
+            };
+            node = fImage(p, f.label, f.hint, cb);
+          }
           else if (f.t === 'lines') node = fLines(p, f.label, f.hint);
           else if (f.t === 'select') node = fSelect(p, f.label, f.options);
           else node = fText(p, f.label, f.hint);
           if (f.half) node.classList.add('adm-half');
-          card.appendChild(node);
+          node.setAttribute('data-field', f.k);
+          if (f.adv) {
+            if (!advBox) {
+              advBox = el('details', 'adm-adv');
+              advBox.appendChild(el('summary', null, 'Advanced settings (rang / design) — sirf zaroorat ho to kholo'));
+              card.appendChild(advBox);
+            }
+            advBox.appendChild(node);
+          } else {
+            card.appendChild(node);
+          }
         });
         container.appendChild(card);
       });
-      var add = el('button', 'adm-btn ghost small', '+ Add New'); add.type = 'button';
+      var add = el('button', 'adm-add-big', '+ Add New — Naya Add Karo'); add.type = 'button';
       add.addEventListener('click', function () {
         var items2 = getPath(state.content, path) || [];
         items2.push(JSON.parse(JSON.stringify(newItem)));
         setPath(state.content, path, items2);
         markDirty(); render();
-        container.lastElementChild && container.lastElementChild.previousElementSibling && container.lastElementChild.previousElementSibling.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        var cards = container.querySelectorAll('.adm-item');
+        if (cards.length) cards[cards.length - 1].scrollIntoView({ behavior: 'smooth', block: 'center' });
       });
       container.appendChild(add);
     }
@@ -583,7 +622,11 @@
 
   var TABS = [
     { id: 'theme', label: 'Theme & Logo', build: function (p) {
-      panelHead(p, 'Theme & Logo', 'Site ka main rang (accent colour) yahan se badlo — buttons, headings ke orange hisse, badges, sab isi rang se bante hain. Ek ready theme chuno ya apna rang banao.');
+      panelHead(p, 'Theme & Logo', 'Pehle GrowMark ka LOGO badlo, phir site ka rang (theme). Ho jaye to upar "Publish / Submit" dabao.');
+      p.appendChild(el('h3', null, '1) GrowMark Logo'));
+      p.appendChild(fImage('theme.logo', 'Logo Photo', 'Logo badalne ke liye "Upload Image" dabao. Yehi logo poori site pe dikhta hai — upar wala menu, footer, sab jagah.'));
+      p.appendChild(el('h3', null, '2) Site ka Rang (Theme)'));
+      p.appendChild(el('p', 'adm-sub', 'Ek rang chuno — buttons aur headings ka rang isi se badlega. Bas ek click, aur kuch nahi karna.'));
       var presets = el('div', 'adm-presets');
       PRESETS.forEach(function (pr) {
         var b = el('button', 'adm-preset', '<i style="--pc:' + pr.accent + '"></i>' + esc(pr.name));
@@ -598,10 +641,12 @@
         presets.appendChild(b);
       });
       p.appendChild(presets);
-      p.appendChild(fColor('theme.accent', 'Accent colour (main)'));
-      p.appendChild(fColor('theme.accentDeep', 'Accent colour (dark / hover)'));
-      p.appendChild(fColor('theme.accentSoft', 'Accent colour (halka background)'));
-      p.appendChild(fImage('theme.logo', 'Site logo image', 'Logo preloader, side nav aur footer — teeno jagah yehi image dikhti hai.'));
+      var adv = el('details', 'adm-adv');
+      adv.appendChild(el('summary', null, 'Apna khud ka rang banana hai? (Advanced)'));
+      adv.appendChild(fColor('theme.accent', 'Accent colour (main)'));
+      adv.appendChild(fColor('theme.accentDeep', 'Accent colour (dark / hover)'));
+      adv.appendChild(fColor('theme.accentSoft', 'Accent colour (halka background)'));
+      p.appendChild(adv);
     } },
     { id: 'hero', label: 'Hero & Marquee', build: function (p) {
       panelHead(p, 'Hero Section', 'Site ke sabse upar wala hissa — badi heading, tagline, buttons aur numbers.');
@@ -647,8 +692,8 @@
         { k: 'title', label: 'Step ka naam' }, { k: 'desc', t: 'area', label: 'Description', rows: 2 }
       ], { title: 'New Step', desc: '' }, function (it) { return it.title || 'Step'; }));
     } },
-    { id: 'portfolio', label: 'Portfolio Text', build: function (p) {
-      panelHead(p, 'Portfolio — Headings & Text', 'Portfolio section ki heading aur har row (Instagram, Packaging, Social, Meta Ads, Logo) ka title, count aur upar wala text. Cards alag tabs me hain.');
+    { id: 'portfolio', label: 'Portfolio Headings', build: function (p) {
+      panelHead(p, 'Portfolio — Sirf Headings & Text', 'Ye tab sirf portfolio ki heading aur har row ke title/count ke liye hai. PHOTO badalne ke liye alag tabs hain — Instagram Posts, Packaging, Social Posts, Meta Ads, Logo Design — unme har card me bada "Upload Image" button hai.');
       p.appendChild(fArea('portfolio.headingHtml', 'Section heading (HTML)', 'Orange word: <span class="accent">word</span>', 2));
       p.appendChild(fArea('portfolio.intro', 'Section intro', null, 3));
       [['insta', 'Instagram row'], ['pack', 'Packaging row'], ['social', 'Social Media row'], ['ads', 'Meta Ads row'], ['logo', 'Logo row']].forEach(function (pair) {
@@ -660,99 +705,100 @@
         p.appendChild(fArea('portfolio.' + pair[0] + '.sub', 'Row ke upar wala text (HTML allowed)', null, 3));
       });
     } },
-    { id: 'insta', label: 'Instagram Cards', build: function (p) {
-      panelHead(p, 'Instagram Cards (@growmark_media)', 'Har card ka label, title, caption, photo aur Instagram link. Naya post add karne ke liye "+ Add New" dabao.');
+    { id: 'insta', label: 'Instagram Posts (Photo)', build: function (p) {
+      panelHead(p, 'Instagram Posts — Photo & Text Badlo', 'Saare 18 posts yahan hain. Har post ki PHOTO "Upload Image" se badlo, title/caption neeche badlo. Naya post jodne ke liye sabse neeche "+ Add New" dabao. Ho jaye to upar "Publish / Submit" dabao.');
       p.appendChild(listEditor('instaCards', [
-        { k: 'label', label: 'Chhota label (jaise "Packaging · Client Work")' },
-        { k: 'title', label: 'Post title' },
         { k: 'image', t: 'image', label: 'Photo' },
-        { k: 'captionHtml', t: 'area', label: 'Caption (growmark_media ke baad wala hissa, HTML allowed)', rows: 2 },
+        { k: 'title', label: 'Post title' },
+        { k: 'label', label: 'Chhota label (jaise "Packaging · Client Work")' },
+        { k: 'captionHtml', t: 'area', label: 'Caption (growmark_media ke baad wala hissa)', rows: 2 },
         { k: 'link', label: 'Instagram post link' },
-        { k: 'slides', t: 'lines', label: 'Carousel slides (image paths)', hint: 'Sirf carousel posts ke liye — har slide ka path ek line pe. Pehli slide hi cover photo hoti hai.' }
+        { k: 'slides', t: 'lines', label: 'Carousel slides (image paths)', hint: 'Sirf carousel posts ke liye — har slide ka path ek line pe. Pehli slide hi cover photo hoti hai.', adv: true }
       ], { label: '', title: 'New Post', image: '', captionHtml: '', link: 'https://www.instagram.com/growmark_media/' }, function (it) { return it.title || 'Post'; }));
     } },
-    { id: 'pack', label: 'Packaging Cards', build: function (p) {
-      panelHead(p, 'Packaging Cards', 'Do type ke cards hain: "Photo" (asli photo) aur "Design Pack" (rangon se bana pack — pouch/jar/box/carton). Design Pack ke rang aur pack pe likha text yahan se badlo.');
+    { id: 'pack', label: 'Packaging (Photo)', build: function (p) {
+      panelHead(p, 'Packaging Design — Photo & Text Badlo', 'Har packaging card me sabse upar PHOTO hai — "Upload Image" dabate hi photo card ban jayega. Title aur text neeche badlo. Naya packaging jodne ke liye sabse neeche "+ Add New" dabao. Rang wala design pack banana ho to Advanced kholo.');
       p.appendChild(listEditor('packCards', [
-        { k: 'type', t: 'select', label: 'Card type', options: [['photo', 'Photo card'], ['pack', 'Design Pack (colours)']] },
+        { k: 'image', t: 'image', label: 'Packaging Photo', autoSet: { k: 'type', v: 'photo' } },
         { k: 'title', label: 'Card title' },
-        { k: 'desc', t: 'area', label: 'Card description', rows: 2 },
-        { k: 'image', t: 'image', label: 'Photo (sirf Photo card ke liye)' },
-        { k: 'shape', t: 'select', label: 'Pack shape (Design Pack ke liye)', options: [['pouch', 'Pouch'], ['jar', 'Jar'], ['box', 'Box'], ['carton', 'Carton (milk wala)']] },
-        { k: 'bg', t: 'color', label: 'Card background rang' },
-        { k: 'p1', t: 'color', label: 'Pack rang 1 (upar)' },
-        { k: 'p2', t: 'color', label: 'Pack rang 2 (neeche)' },
-        { k: 'lid', t: 'color', label: 'Jar ka dhakkan rang (sirf jar ke liye)' },
-        { k: 'seal', label: 'Seal ka text (gol wala, khaali = koi seal nahi)' },
-        { k: 'pb', label: 'Pack pe brand naam (chhota, upar)' },
-        { k: 'pn', label: 'Pack pe product naam (bada)' },
-        { k: 'ps', label: 'Pack pe chhoti line' },
-        { k: 'pw', label: 'Pack pe weight badge (jaise 500 g)' }
+        { k: 'desc', t: 'area', label: 'Card ke neeche wala text', rows: 2 },
+        { k: 'type', t: 'select', label: 'Card type', options: [['photo', 'Photo card'], ['pack', 'Design Pack (rang wala)']], adv: true },
+        { k: 'shape', t: 'select', label: 'Pack shape (Design Pack ke liye)', options: [['pouch', 'Pouch'], ['jar', 'Jar'], ['box', 'Box'], ['carton', 'Carton (milk wala)']], adv: true },
+        { k: 'bg', t: 'color', label: 'Card background rang', adv: true },
+        { k: 'p1', t: 'color', label: 'Pack rang 1 (upar)', adv: true },
+        { k: 'p2', t: 'color', label: 'Pack rang 2 (neeche)', adv: true },
+        { k: 'lid', t: 'color', label: 'Jar ka dhakkan rang (sirf jar ke liye)', adv: true },
+        { k: 'seal', label: 'Seal ka text (gol wala, khaali = koi seal nahi)', adv: true },
+        { k: 'pb', label: 'Pack pe brand naam (chhota, upar)', adv: true },
+        { k: 'pn', label: 'Pack pe product naam (bada)', adv: true },
+        { k: 'ps', label: 'Pack pe chhoti line', adv: true },
+        { k: 'pw', label: 'Pack pe weight badge (jaise 500 g)', adv: true }
       ], { type: 'photo', title: 'New Packaging', desc: '', image: '' }, function (it) { return it.title || 'Pack'; }));
     } },
-    { id: 'social', label: 'Social Posts', build: function (p) {
-      panelHead(p, 'Social Media Post Cards', 'Do type: "Photo post" (photo + offer badge) aur "Design post" (rangon wala design + bada title).');
+    { id: 'social', label: 'Social Posts (Photo)', build: function (p) {
+      panelHead(p, 'Social Media Posts — Photo & Text Badlo', 'Saare 18 posts yahan hain. Har post ki PHOTO "Upload Image" se badlo — photo lagte hi post photo-post ban jayega. Naam, caption neeche badlo. Naya post jodne ke liye sabse neeche "+ Add New" dabao.');
       p.appendChild(listEditor('socialCards', [
-        { k: 'type', t: 'select', label: 'Card type', options: [['media', 'Photo post'], ['art', 'Design post (colours)']] },
-        { k: 'av', label: 'Avatar initials (2 akshar, jaise AS)' },
+        { k: 'image', t: 'image', label: 'Post Photo', autoSet: { k: 'type', v: 'media' } },
         { k: 'name', label: 'Brand naam' },
         { k: 'label', label: 'Chhota label (jaise "Travel Agency")' },
-        { k: 'image', t: 'image', label: 'Photo (Photo post ke liye)' },
-        { k: 'p1', t: 'color', label: 'Design rang 1 (Design post)' },
-        { k: 'p2', t: 'color', label: 'Design rang 2 (Design post)' },
-        { k: 'artTitle', label: 'Design post ka bada title' },
-        { k: 'artSub', label: 'Design post ki chhoti line' },
-        { k: 'offer', label: 'Offer badge (jaise "NEW LAUNCH" ya "Agra Tour · ₹9,999")' },
-        { k: 'captionHtml', t: 'area', label: 'Caption (HTML allowed — pehle <b>username</b> likho)', rows: 2 }
+        { k: 'offer', label: 'Photo pe offer badge (jaise "NEW LAUNCH")' },
+        { k: 'captionHtml', t: 'area', label: 'Caption (pehle <b>username</b> likho)', rows: 2 },
+        { k: 'type', t: 'select', label: 'Card type', options: [['media', 'Photo post'], ['art', 'Design post (rang wala)']], adv: true },
+        { k: 'av', label: 'Avatar initials (2 akshar, jaise AS)', adv: true },
+        { k: 'p1', t: 'color', label: 'Design rang 1 (Design post)', adv: true },
+        { k: 'p2', t: 'color', label: 'Design rang 2 (Design post)', adv: true },
+        { k: 'artTitle', label: 'Design post ka bada title', adv: true },
+        { k: 'artSub', label: 'Design post ki chhoti line', adv: true }
       ], { type: 'media', av: 'GM', name: 'New Brand', label: '', image: '', offer: '', captionHtml: '' }, function (it) { return it.name || 'Post'; }));
     } },
-    { id: 'ads', label: 'Meta Ads Cards', build: function (p) {
-      panelHead(p, 'Meta Ads Cards', 'Dashboard wale cards — yahi woh jagah hai jahan asli dashboard screenshots lagane the. Card ki image "Upload new image" se badlo, title aur numbers neeche wale text me hain.');
+    { id: 'ads', label: 'Meta Ads (Photo)', build: function (p) {
+      panelHead(p, 'Meta Ads Dashboard — Photo & Text Badlo', 'Har card ki dashboard PHOTO "Upload Image" se badlo — asli dashboard screenshot yahi lagega. Title aur numbers neeche wale text me badlo. Naya card jodne ke liye sabse neeche "+ Add New" dabao.');
       p.appendChild(listEditor('adsCards', [
+        { k: 'image', t: 'image', label: 'Dashboard Photo' },
         { k: 'title', label: 'Card title' },
         { k: 'desc', t: 'area', label: 'Numbers / description', rows: 2 },
-        { k: 'image', t: 'image', label: 'Dashboard image' },
         { k: 'link', label: 'Card click pe khulne wala link' }
       ], { title: 'New Campaign', desc: '', image: '', link: 'https://www.instagram.com/p/DfWr74mH9OH/' }, function (it) { return it.title || 'Ad card'; }));
     } },
-    { id: 'logo', label: 'Logo Cards', build: function (p) {
-      panelHead(p, 'Logo & Branding Cards', 'Har logo card ke rang, naam aur text. Naam me doosra rang laane ke liye <em>word</em> use karo.');
+    { id: 'logo', label: 'Logo Design (Photo)', build: function (p) {
+      panelHead(p, 'Logo Design — Photo & Text Badlo', 'Har logo card me sabse upar PHOTO hai — logo ki photo ho to "Upload Image" se lagao, card me wahi dikhegi. Photo nahi hai to khaali chhodo, naam wala design chalega. Naya logo jodne ke liye sabse neeche "+ Add New" dabao.');
       p.appendChild(listEditor('logoCards', [
-        { k: 'nameHtml', label: 'Logo naam (HTML — <em>word</em> = rang wala hissa)' },
-        { k: 'small', label: 'Naam ke neeche chhoti line' },
-        { k: 'bg', t: 'color', label: 'Card background rang' },
-        { k: 'fg', t: 'color', label: 'Naam ka rang' },
-        { k: 'ac', t: 'color', label: 'Icon / dusre rang ka hissa' },
-        { k: 'shape', t: 'select', label: 'Icon shape', options: [['round', 'Gol (circle)'], ['sq', 'Chokor (square)']] },
+        { k: 'image', t: 'image', label: 'Logo Photo' },
         { k: 'title', label: 'Card title (neeche)' },
-        { k: 'desc', t: 'area', label: 'Card description', rows: 2 }
-      ], { nameHtml: 'New<em>Brand</em>', small: '', bg: '#ffffff', fg: '#131315', ac: '#f2621c', shape: 'round', title: 'New Logo', desc: '' }, function (it) { return it.title || 'Logo'; }));
+        { k: 'desc', t: 'area', label: 'Card description', rows: 2 },
+        { k: 'nameHtml', label: 'Logo naam (<em>word</em> = rang wala hissa)' },
+        { k: 'small', label: 'Naam ke neeche chhoti line' },
+        { k: 'bg', t: 'color', label: 'Card background rang', adv: true },
+        { k: 'fg', t: 'color', label: 'Naam ka rang', adv: true },
+        { k: 'ac', t: 'color', label: 'Icon / dusre rang ka hissa', adv: true },
+        { k: 'shape', t: 'select', label: 'Icon shape', options: [['round', 'Gol (circle)'], ['sq', 'Chokor (square)']], adv: true }
+      ], { image: '', nameHtml: 'New<em>Brand</em>', small: '', bg: '#ffffff', fg: '#131315', ac: '#f2621c', shape: 'round', title: 'New Logo', desc: '' }, function (it) { return it.title || 'Logo'; }));
     } },
-    { id: 'web', label: 'Web & UI/UX', build: function (p) {
-      panelHead(p, 'Website Design & UI/UX Box', 'Portfolio ke andar wala kaala box — heading, chips aur website cards.');
+    { id: 'web', label: 'Website / UI-UX (Photo)', build: function (p) {
+      panelHead(p, 'Website Design & UI/UX — Photo & Text Badlo', 'Har website card ki PHOTO "Upload Image" se badlo, title/text neeche badlo. Naya card jodne ke liye sabse neeche "+ Add New" dabao.');
       p.appendChild(fArea('web.headingHtml', 'Box heading (HTML)', 'Orange word: <span class="accent">word</span>', 2));
       p.appendChild(fArea('web.intro', 'Box intro', null, 3));
       p.appendChild(fLines('web.chips', 'Chips (chhoti gol label list)', 'Har chip ek line pe — number apne aap lag jayega.'));
       p.appendChild(el('h3', null, 'Website cards'));
       p.appendChild(listEditor('web.cards', [
+        { k: 'image', t: 'image', label: 'Website Photo' },
         { k: 'title', label: 'Card title' },
         { k: 'desc', t: 'area', label: 'Description', rows: 2 },
-        { k: 'tag', label: 'Tag (jaise E-commerce)' },
-        { k: 'image', t: 'image', label: 'Photo (jo cards photo wale hain, unke liye)' }
-      ], { title: 'New Website', desc: '', tag: 'Website' }, function (it) { return it.title || 'Website'; }));
+        { k: 'tag', label: 'Tag (jaise E-commerce)' }
+      ], { title: 'New Website', desc: '', tag: 'Website', image: '' }, function (it) { return it.title || 'Website'; }));
     } },
-    { id: 'brands', label: 'Brands', build: function (p) {
-      panelHead(p, 'Brands We\'ve Worked With', 'Section ki heading aur saare brand tiles — photo, naam, detail aur service tag. Naya brand "+ Add New" se jodo.');
+    { id: 'brands', label: 'Brands (Photo)', build: function (p) {
+      panelHead(p, 'Brands We\'ve Worked With — Photo & Text Badlo', 'Har brand ki PHOTO "Upload Image" se badlo, naam/detail neeche badlo. Naya brand jodne ke liye sabse neeche "+ Add New" dabao.');
       p.appendChild(fArea('brandsSection.headingHtml', 'Section heading (HTML)', 'Orange word: <span class="accent">word</span>', 2));
       p.appendChild(fArea('brandsSection.intro', 'Section intro', null, 2));
       p.appendChild(listEditor('brands', [
+        { k: 'image', t: 'image', label: 'Brand Photo' },
         { k: 'name', label: 'Brand naam' },
-        { k: 'initials', label: 'Initials (gol mark me, jaise AS)' },
-        { k: 'image', t: 'image', label: 'Brand photo' },
         { k: 'detail', t: 'area', label: 'Detail line', rows: 2 },
         { k: 'tag', label: 'Service tag (jaise Packaging Design)' },
-        { k: 'b1', t: 'color', label: 'Mark rang 1' },
-        { k: 'b2', t: 'color', label: 'Mark rang 2' }
+        { k: 'initials', label: 'Initials (gol mark me, jaise AS)', adv: true },
+        { k: 'b1', t: 'color', label: 'Mark rang 1', adv: true },
+        { k: 'b2', t: 'color', label: 'Mark rang 2', adv: true }
       ], { name: 'New Brand', initials: 'NB', image: '', detail: '', tag: 'Graphic Design', b1: '#f2621c', b2: '#b91c1c' }, function (it) { return it.name || 'Brand'; }));
     } },
     { id: 'why', label: 'Why & Who', build: function (p) {
@@ -800,7 +846,7 @@
       p.appendChild(fArea('footer.about', 'Footer ka about text', null, 2));
       p.appendChild(fArea('footer.ctaText', 'Footer "Contact Us" ke neeche wala text', null, 2));
     } },
-    { id: 'publish', label: 'Publish & Settings', build: buildPublish }
+    { id: 'publish', label: 'Publish — Live Karo', build: buildPublish }
   ];
 
   function switchTab(i) {
@@ -938,7 +984,7 @@
 
   /* ---------------- Publish & Settings tab ---------------- */
   function buildPublish(p) {
-    panelHead(p, 'Publish & Settings', 'Changes ko live site pe bhejna, GitHub connection, JSON backup aur admin password — sab yahan hai.');
+    panelHead(p, 'Publish — Changes Live Karo', 'Saare changes ho jayein to neeche wala bada "Publish to Site" button dabao — 1–2 minute me live site pe dikhenge. GitHub connection aur password change bhi yahi neeche hai.');
     var log = el('div', 'adm-log', 'Publish ka status yahan dikhega.'); log.id = 'pubLog';
     var pubBtn = el('button', 'adm-btn', 'Publish to Site (GitHub)'); pubBtn.type = 'button';
     pubBtn.addEventListener('click', publish);
