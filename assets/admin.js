@@ -40,6 +40,14 @@
     if (savedGh && savedGh.owner) state.gh = savedGh;
   } catch (e) { /* defaults stay */ }
 
+  /* Is session me upload hui photos ki local copy (data URL), unke
+     server path ke saath map ki hui. Preview box hamesha pehle ye
+     local copy dikhata hai — photo select karte hi turant preview
+     aa jata hai, bina server pe file live hue (GitHub Pages ko
+     nayi photo serve karne me 1–2 minute lagte hain, aur tab tak
+     server path 404 deta hai — wahi broken-image icon tha). */
+  var previewCache = {};
+
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -839,20 +847,80 @@
     var inp = el('input'); inp.type = 'text'; inp.placeholder = 'Photo ka path / link (khud bhara jayega)';
     inp.value = getPath(state.content, path) || '';
     pathWrap.appendChild(inp);
+    /* Preview ka rule: jo photo ABHI chuni gayi hai, wahi turant
+       dikhegi — pehle uski local copy (data URL) se. Server wala
+       path sirf tab load karo jab is session me local copy na ho,
+       aur wo load fail ho to broken icon kabhi mat dikhao: photo
+       chhupa karke thodi-thodi der me dobara try karo (nayi upload
+       hui photo ko live hone me 1–2 minute lag sakte hain). */
+    var localData = '';
+    var uploading = false;
+    var retryTimer = null;
+    var retries = 0;
+    function showPlaceholder(text) {
+      img.style.display = 'none';
+      empty.style.display = '';
+      empty.textContent = text;
+    }
+    function loadPreview(src) {
+      showPlaceholder('Photo load ho rahi hai…');
+      img.onload = function () {
+        if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+        empty.style.display = 'none';
+        img.style.display = '';
+      };
+      img.onerror = function () {
+        if (src.indexOf('data:') === 0) {
+          showPlaceholder('Photo panel me save hai ✓ — preview yahan nahi khula, Publish ke baad live site pe dikhegi.');
+          return;
+        }
+        if (retries >= 6) {
+          showPlaceholder('Photo save hai ✓ — preview abhi nahi khula. Publish ke baad live site pe dikhegi.');
+          return;
+        }
+        retries++;
+        showPlaceholder('Photo lag gayi hai ✓ — preview aa raha hai, thoda ruko…');
+        if (retryTimer) clearTimeout(retryTimer);
+        retryTimer = setTimeout(function () {
+          img.src = src + (src.indexOf('?') >= 0 ? '&' : '?') + 'gmv=' + Date.now();
+        }, Math.min(retries * 4000, 20000));
+      };
+      img.src = src;
+    }
     function refresh() {
+      if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+      retries = 0;
       var v = inp.value || '';
-      var has = !!v;
-      img.src = v || '';
-      img.style.display = has ? '' : 'none';
-      empty.style.display = has ? 'none' : '';
-      remove.style.display = has ? '' : 'none';
+      remove.style.display = v ? '' : 'none';
+      var src = '';
+      if (uploading && localData) src = localData;
+      else if (v && previewCache[v]) src = previewCache[v];
+      else if (v) src = v;
+      else if (localData) src = localData;
+      if (!src) {
+        img.onload = null; img.onerror = null;
+        img.removeAttribute('src');
+        showPlaceholder('No Photo');
+        return;
+      }
+      loadPreview(src);
     }
     inp.addEventListener('input', function () {
       setPath(state.content, path, inp.value); markDirty(); refresh();
     });
     file.addEventListener('change', function () {
       if (!file.files || !file.files[0]) return;
-      handleUpload(file.files[0], function (url) {
+      var picked = file.files[0];
+      uploading = true;
+      /* Pehle chuni gayi file ko isi device pe padh ke TURANT
+         preview dikhao — upload/Publish ka wait bilkul nahi. */
+      var lr = new FileReader();
+      lr.onload = function () { localData = String(lr.result || ''); refresh(); };
+      lr.readAsDataURL(picked);
+      handleUpload(picked, function (url, previewData) {
+        uploading = false;
+        if (previewData) previewCache[url] = previewData;
+        if (localData) previewCache[url] = localData;
         inp.value = url;
         setPath(state.content, path, url); markDirty(); refresh();
         if (onUpload) onUpload(url);
@@ -860,6 +928,7 @@
       file.value = '';
     });
     remove.addEventListener('click', function () {
+      localData = ''; uploading = false;
       inp.value = '';
       setPath(state.content, path, ''); markDirty(); refresh();
     });
@@ -1300,7 +1369,7 @@
           body: JSON.stringify({ message: 'Upload image via Admin Panel: ' + safeName, content: b64, branch: gh.branch })
         }).then(function () {
           setStatus('Photo GitHub pe upload ho gayi ✓ — ab bas upar wala "Publish / Submit" button dabao, photo live site pe aa jayegi.', 'ok');
-          done(path);
+          done(path, dataUrl);
         }).catch(function (e) {
           setStatus('Photo panel me lag gayi hai ✓ — abhi GitHub pe direct upload nahi ho payi (' + ghExplain(e) + ') Koi baat nahi: "Publish / Submit" dabane par photo apne aap GitHub pe upload hokar live ho jayegi.', 'bad');
           done(dataUrl);
@@ -1416,6 +1485,7 @@
           method: 'PUT',
           body: JSON.stringify({ message: 'Upload image via Admin Panel', content: b64, branch: gh.branch })
         }).then(function () {
+          previewCache[path] = f.value;
           f.obj[f.key] = path;
           $$('#admPanels input[type="text"]').forEach(function (inp) { if (inp.value === f.value) inp.value = path; });
           plog('Photo ' + (i + 1) + ' upload ho gayi ✓ (' + path + ')');
