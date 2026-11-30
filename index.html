@@ -1445,6 +1445,25 @@
       }
       .adm-field textarea { min-height: 74px; resize: vertical; line-height: 1.55; }
       .adm-field input:focus, .adm-field textarea:focus, .adm-field select:focus { border-color: var(--orange); outline: none; }
+      /* Password Show/Hide (eye) — bada aur saaf dikhne wala button,
+         password box ke andar right side pe. Click karne se password
+         dikhta / chhupta hai, taaki galti check ho sake. */
+      .adm-pw-wrap { position: relative; }
+      .adm-pw-wrap input { padding-right: 108px !important; }
+      .adm-eye {
+        position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+        display: inline-flex; align-items: center; gap: 7px;
+        min-height: 40px; min-width: 92px; justify-content: center;
+        padding: 8px 13px; border-radius: 999px; cursor: pointer;
+        background: var(--orange-soft); border: 1.5px solid var(--orange);
+        color: var(--orange-deep); font-family: var(--font-display);
+        font-weight: 800; font-size: .84rem; line-height: 1;
+      }
+      .adm-eye svg { width: 20px; height: 20px; flex: none; }
+      .adm-eye:hover { background: #ffe3d1; }
+      .adm-eye[aria-pressed="true"] { background: var(--orange); color: #fff; border-color: var(--orange); }
+      .adm-caps { display: none; margin-top: 7px; font-size: .84rem; font-weight: 700; color: #9a4a12; background: #fff6e9; border: 1px solid #f3cf9a; border-radius: 8px; padding: 8px 11px; }
+      .adm-caps.on { display: block; }
       .adm-color-row { display: flex; gap: 10px; align-items: center; }
       .adm-color-row input[type="color"] { width: 52px; height: 46px; padding: 4px; border: 1px solid #d5d1c8; border-radius: 10px; background: #fff; cursor: pointer; flex: none; }
       .adm-color-row input[type="text"] { flex: 1; }
@@ -3690,11 +3709,17 @@
           <p class="adm-sub">Panel pehli baar khul raha hai. Apna <b>alag admin password</b> set karo (kam se kam 6 characters). Ye password site ke code me kabhi nahi likha jayega, aur ye tumhara GoDaddy/Gmail password bilkul nahi hai. <b>Isi password se tumhara GitHub token lock hokar save hoga</b> — taaki aage phone ho ya laptop, kisi bhi device pe sirf ye password chale, token kabhi paste na karna pade.</p>
           <div class="adm-field">
             <label for="admNewPw">New admin password</label>
-            <input type="password" id="admNewPw" autocomplete="new-password" placeholder="Apna naya admin password" />
+            <div class="adm-pw-wrap">
+              <input type="password" id="admNewPw" autocomplete="new-password" placeholder="Apna naya admin password" />
+              <button class="adm-eye" type="button" aria-pressed="false" aria-label="Password dikhao"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><span>Show</span></button>
+            </div>
           </div>
           <div class="adm-field">
             <label for="admNewPw2">Confirm password</label>
-            <input type="password" id="admNewPw2" autocomplete="new-password" placeholder="Wahi password dobara" />
+            <div class="adm-pw-wrap">
+              <input type="password" id="admNewPw2" autocomplete="new-password" placeholder="Wahi password dobara" />
+              <button class="adm-eye" type="button" aria-pressed="false" aria-label="Password dikhao"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><span>Show</span></button>
+            </div>
           </div>
           <button class="adm-btn" id="admSetupBtn" type="button">Set Password &amp; Open Panel</button>
           <p class="adm-err" id="admSetupErr" role="alert"></p>
@@ -3704,10 +3729,21 @@
           <p class="adm-sub">Panel kholne ke liye apna admin password daalo — <b>bas itna hi</b>. Token tumhare password se lock hokar save hai, panel khud use unlock kar lega. Phone ho ya laptop, token paste kabhi nahi karna padega.</p>
           <div class="adm-field">
             <label for="admPw">Admin password</label>
-            <input type="password" id="admPw" autocomplete="current-password" placeholder="Admin password" />
+            <div class="adm-pw-wrap">
+              <input type="password" id="admPw" autocomplete="current-password" placeholder="Admin password" />
+              <button class="adm-eye" type="button" aria-pressed="false" aria-label="Password dikhao"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><span>Show</span></button>
+            </div>
+            <span class="hint">👁 <b>Show</b> button dabane se password dikhega — galti check karne ke liye. Password <b>case-sensitive</b> hai: capital / small letter bilkul waise hi daalo jaise set kiya tha (jaise naam ka pehla letter capital). Laptop ho ya phone, password ek hi hai.</span>
+            <p class="adm-caps" id="admCapsHint" role="status">⚠ Caps Lock ON hai — password galat ho sakta hai, dhyan se daalo.</p>
           </div>
           <button class="adm-btn" id="admLoginBtn" type="button">Unlock Panel</button>
           <p class="adm-err" id="admLoginErr" role="alert"></p>
+          <div id="admRecover" hidden>
+            <hr class="adm-divider" />
+            <p class="adm-sub"><b>Password phone pe badla tha?</b> Is laptop/PC pe panel ka saved token hai. Upar apna <b>naya (current) password</b> daalo aur neeche wala button dabao — panel isi device ke saved token se password sync kar dega aur token naye password se dobara lock ho jayega. Uske baad <b>phone pe bhi wahi naya password chalega aur Publish seedha hoga</b>. Token paste nahi karna padega.</p>
+            <button class="adm-btn" id="admRecoverBtn" type="button">Panel Theek Karo — Naye Password Se Sync Karo</button>
+            <p class="adm-err" id="admRecoverErr" role="alert"></p>
+          </div>
           <hr class="adm-divider" />
           <button class="adm-link" id="admResetBtn" type="button">Password bhool gaye? Panel reset karo</button>
           <p class="adm-sub" id="admResetNote" hidden>Reset karne se is browser ka saved password hat jayega aur tum naya password set kar sakoge. Site ka content bilkul safe rahega. Pakka reset karna hai to button ek baar aur dabao.</p>
