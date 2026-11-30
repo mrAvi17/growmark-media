@@ -1094,41 +1094,67 @@
         to { transform: translateY(-16px); opacity: .26; }
       }
 
-      /* 3D nav icons — glossy rendered icon images (no SVG in nav links).
-         Each icon is STILL by default. Its motion amplitude is driven by the
-         --amp custom property, which eases 0 -> 1 over 1.1s, so the icon
-         morphs smoothly from flat/still into the 3D sway and back — no jump,
-         no cut, no flicker. --amp rises ONLY on the one link that is hovered,
-         focused, pressed, or marked .active by the scroll-spy (current
-         section); every other icon stays still. */
-      @property --amp { syntax: "<number>"; inherits: false; initial-value: 0; }
+      /* Nav icons — TWO states, exactly as briefed:
+         DEFAULT (idle): the plain white line icon (.nav-flat) shows — the
+         glossy 3D icon is fully hidden (opacity 0 + visibility hidden),
+         no colour, no glow, no motion.
+         3D SHOWN: only while the cursor is on that link (hover / keyboard
+         focus / press) OR the link carries .active — the section you are
+         currently in, set by the scroll-spy. Then the white icon fades out
+         and the 3D icon fades in with its gentle sway. Every other link
+         stays on its white icon. */
+      .nav-ic-stack {
+        position: relative; width: 35px; height: 35px; flex: none;
+        display: inline-flex; align-items: center; justify-content: center; z-index: 3;
+      }
+      .nav-link .nav-flat {
+        width: 24px; height: 24px; color: #fff; opacity: .95;
+        animation: none !important; filter: none !important;
+        transform: none; transition: opacity .28s ease, transform .28s ease;
+        position: relative; z-index: 1; pointer-events: none;
+      }
       .nav-ic {
-        --amp: 0;
-        width: 35px; height: 35px; object-fit: contain; flex: none;
-        position: relative; z-index: 3; pointer-events: none;
-        transition: --amp 1.1s cubic-bezier(.45,0,.25,1);
-        animation: navIcSway 3.8s ease-in-out infinite;
-        will-change: transform, filter;
+        position: absolute; inset: 0; width: 35px; height: 35px; object-fit: contain;
+        z-index: 2; pointer-events: none;
+        opacity: 0; visibility: hidden;
+        transition: opacity .3s ease, visibility 0s linear .3s;
+        animation: none; will-change: transform, filter, opacity;
+      }
+      .nav-link:hover .nav-flat, .nav-link:focus-visible .nav-flat,
+      .nav-link:active .nav-flat, .nav-link.active .nav-flat {
+        opacity: 0; transform: scale(.55);
       }
       .nav-link:hover .nav-ic, .nav-link:focus-visible .nav-ic,
-      .nav-link:active .nav-ic, .nav-link.active .nav-ic { --amp: 1; }
+      .nav-link:active .nav-ic, .nav-link.active .nav-ic {
+        opacity: 1; visibility: visible;
+        transition: opacity .3s ease, visibility 0s;
+        animation: navIcSway 3.8s ease-in-out infinite;
+      }
       @keyframes navIcSway {
         0%, 100% {
-          transform: perspective(300px) rotateY(calc(var(--amp) * -17deg)) rotateX(calc(var(--amp) * 7deg)) translateY(0) scale(calc(1 + var(--amp) * .12));
-          filter: drop-shadow(0 3px 4px rgba(0,0,0,.45)) drop-shadow(0 0 calc(var(--amp) * 11px) rgba(242,98,28,calc(var(--amp) * .55))) brightness(calc(1 + var(--amp) * .1));
+          transform: perspective(300px) rotateY(-15deg) rotateX(6deg) translateY(0) scale(1.08);
+          filter: drop-shadow(0 3px 4px rgba(0,0,0,.45)) drop-shadow(0 0 10px rgba(242,98,28,.5)) brightness(1.08);
         }
         50% {
-          transform: perspective(300px) rotateY(calc(var(--amp) * 17deg)) rotateX(calc(var(--amp) * -7deg)) translateY(calc(var(--amp) * -4px)) scale(calc(1 + var(--amp) * .12));
-          filter: drop-shadow(0 6px 7px rgba(0,0,0,.4)) drop-shadow(0 0 calc(var(--amp) * 15px) rgba(242,98,28,calc(var(--amp) * .7))) brightness(calc(1 + var(--amp) * .16));
+          transform: perspective(300px) rotateY(15deg) rotateX(-6deg) translateY(-3px) scale(1.08);
+          filter: drop-shadow(0 6px 7px rgba(0,0,0,.4)) drop-shadow(0 0 14px rgba(242,98,28,.65)) brightness(1.14);
         }
       }
       /* The quote button keeps its orange fill when it is the active tab */
       .nav-link.quote.active { background: var(--orange); color: #fff; }
-      @media (max-width: 860px) { .nav-ic { width: 28px; height: 28px; } }
-      @media (max-width: 640px) { .nav-ic { width: 26px; height: 26px; } }
+      @media (max-width: 860px) {
+        .nav-ic-stack { width: 28px; height: 28px; }
+        .nav-ic { width: 28px; height: 28px; }
+        .nav-link .nav-flat { width: 21px; height: 21px; }
+      }
+      @media (max-width: 640px) {
+        .nav-ic-stack { width: 26px; height: 26px; }
+        .nav-ic { width: 26px; height: 26px; }
+        .nav-link .nav-flat { width: 20px; height: 20px; }
+      }
       @media (prefers-reduced-motion: reduce) {
         .nav-stars .sf-a, .nav-stars .sf-b { animation: none !important; }
-        .nav-ic { animation: none !important; transition: none !important; }
+        .nav-ic, .nav-link .nav-flat { animation: none !important; transition: none !important; }
       }
     </style>
   </head>
@@ -1149,15 +1175,15 @@
           <img src="assets/logo-light.png" alt="GrowMark Media and Marketing Agency logo" width="560" height="204" />
         </a>
         <nav class="main-nav" aria-label="Main navigation">
-          <a class="nav-link" href="#home" aria-label="Home"><img class="nav-ic" src="assets/nav-ic-home.png" alt="" width="96" height="96" /><span class="tip" aria-hidden="true">Home</span></a>
-          <a class="nav-link" href="#services" aria-label="Services"><img class="nav-ic" src="assets/nav-ic-services.png" alt="" width="96" height="96" /><span class="tip" aria-hidden="true">Services</span></a>
-          <a class="nav-link" href="#about" aria-label="About Us"><img class="nav-ic" src="assets/nav-ic-about.png" alt="" width="96" height="96" /><span class="tip" aria-hidden="true">About Us</span></a>
-          <a class="nav-link" href="#portfolio" aria-label="Portfolio"><img class="nav-ic" src="assets/nav-ic-portfolio.png" alt="" width="96" height="96" /><span class="tip" aria-hidden="true">Portfolio</span></a>
-          <a class="nav-link" href="#web-design" aria-label="Web Design"><img class="nav-ic" src="assets/nav-ic-web.png" alt="" width="96" height="96" /><span class="tip" aria-hidden="true">Web Design</span></a>
-          <a class="nav-link" href="#why-us" aria-label="Why Us"><img class="nav-ic" src="assets/nav-ic-why.png" alt="" width="96" height="96" /><span class="tip" aria-hidden="true">Why Us</span></a>
-          <a class="nav-link" href="#who-we-are" aria-label="Who We Are"><img class="nav-ic" src="assets/nav-ic-who.png" alt="" width="96" height="96" /><span class="tip" aria-hidden="true">Who We Are</span></a>
+          <a class="nav-link" href="#home" aria-label="Home"><span class="nav-ic-stack"><svg class="nav-flat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><img class="nav-ic" src="assets/nav-ic-home.png" alt="" width="96" height="96" /></span><span class="tip" aria-hidden="true">Home</span></a>
+          <a class="nav-link" href="#services" aria-label="Services"><span class="nav-ic-stack"><svg class="nav-flat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg><img class="nav-ic" src="assets/nav-ic-services.png" alt="" width="96" height="96" /></span><span class="tip" aria-hidden="true">Services</span></a>
+          <a class="nav-link" href="#about" aria-label="About Us"><span class="nav-ic-stack"><svg class="nav-flat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg><img class="nav-ic" src="assets/nav-ic-about.png" alt="" width="96" height="96" /></span><span class="tip" aria-hidden="true">About Us</span></a>
+          <a class="nav-link" href="#portfolio" aria-label="Portfolio"><span class="nav-ic-stack"><svg class="nav-flat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg><img class="nav-ic" src="assets/nav-ic-portfolio.png" alt="" width="96" height="96" /></span><span class="tip" aria-hidden="true">Portfolio</span></a>
+          <a class="nav-link" href="#web-design" aria-label="Web Design"><span class="nav-ic-stack"><svg class="nav-flat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg><img class="nav-ic" src="assets/nav-ic-web.png" alt="" width="96" height="96" /></span><span class="tip" aria-hidden="true">Web Design</span></a>
+          <a class="nav-link" href="#why-us" aria-label="Why Us"><span class="nav-ic-stack"><svg class="nav-flat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg><img class="nav-ic" src="assets/nav-ic-why.png" alt="" width="96" height="96" /></span><span class="tip" aria-hidden="true">Why Us</span></a>
+          <a class="nav-link" href="#who-we-are" aria-label="Who We Are"><span class="nav-ic-stack"><svg class="nav-flat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><img class="nav-ic" src="assets/nav-ic-who.png" alt="" width="96" height="96" /></span><span class="tip" aria-hidden="true">Who We Are</span></a>
         </nav>
-        <a class="nav-link quote" href="#contact" aria-label="Get a Quote"><img class="nav-ic" src="assets/nav-ic-quote.png" alt="" width="96" height="96" /><span class="tip" aria-hidden="true">Get a Quote</span></a>
+        <a class="nav-link quote" href="#contact" aria-label="Get a Quote"><span class="nav-ic-stack"><svg class="nav-flat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg><img class="nav-ic" src="assets/nav-ic-quote.png" alt="" width="96" height="96" /></span><span class="tip" aria-hidden="true">Get a Quote</span></a>
       </div>
     </header>
 
@@ -1840,7 +1866,7 @@
             <input type="hidden" name="_subject" value="New enquiry — GrowMark website" />
             <input type="hidden" name="_template" value="table" />
             <input type="hidden" name="_captcha" value="false" />
-            <input type="hidden" name="_next" value="https://growmarkmedia.in/" />
+            <input type="hidden" name="_next" value="https://muse.ai/s/growmark-media-marketing-agency-xlj6xvilxtxgxrf3/JcZapEd44JginbtCxUcAKfztvvzJaHmR1mog7E390ao" />
             <input type="text" name="_honey" value="" style="display:none" tabindex="-1" autocomplete="off" aria-hidden="true" />
             <div class="form-row">
               <div class="field">
@@ -1860,13 +1886,18 @@
               <label for="fService">What do you need?</label>
               <select id="fService" name="service">
                 <option>Digital Marketing</option>
-                <option>Graphic Design</option>
-                <option>Digital Marketing &amp; Graphic Design (Both)</option>
+                <option>Website Designing</option>
+                <option>UI/UX Designing</option>
+                <option>Graphic Designing</option>
+                <option>Logo Designing</option>
                 <option>Logo &amp; Brand Identity</option>
-                <option>Packaging Design</option>
+                <option>Packaging Designing</option>
+                <option>Template Designing</option>
+                <option>Banner Designing</option>
+                <option>Hoarding Designing</option>
                 <option>Social Media Marketing</option>
                 <option>Paid Ads (Google / Meta)</option>
-                <option>Website Design</option>
+                <option>Digital Marketing &amp; Graphic Design (Both)</option>
                 <option>Complete Growth Package</option>
                 <option>Something else</option>
               </select>
