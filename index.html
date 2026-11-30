@@ -1417,6 +1417,104 @@
         .btn::before, .filter-btn::before, .rail-btn::before, .cs-btn::before,
         .fcta::before, .socials a::before { animation: none !important; }
       }
+      /* ============================================================
+         ADMIN PANEL (#admin) — full-screen editor that lives in this
+         same file. Hidden unless the URL hash is #admin. It edits
+         assets/content.json; the password hash and the GitHub token
+         exist ONLY in the visitor's own browser storage — never in
+         this file, never in the repo.
+         ============================================================ */
+      body.admin-on { padding-left: 0 !important; padding-bottom: 0 !important; background: #0a0a0b; }
+      body.admin-on > *:not(#adminRoot) { display: none !important; }
+      #adminRoot { position: relative; z-index: 300; min-height: 100vh; background: #0a0a0b; color: #f2f2f4; font-family: var(--font-body); }
+      #adminRoot[hidden] { display: none !important; }
+      .adm-wrap { max-width: 1060px; margin: 0 auto; padding: 0 20px 90px; }
+      .adm-auth { max-width: 430px; margin: 0 auto; padding: 9vh 20px 60px; }
+      .adm-card { background: var(--coal-2); border: 1px solid var(--line-dark); border-radius: 18px; padding: 30px 28px; }
+      .adm-card h1, .adm-card h2 { font-family: var(--font-display); margin: 0 0 8px; font-size: 1.5rem; letter-spacing: -0.01em; }
+      .adm-card h1 .accent, .adm-card h2 .accent { color: var(--orange); }
+      .adm-sub { color: var(--body-dark); font-size: .94rem; line-height: 1.6; margin: 0 0 22px; }
+      .adm-field { margin-bottom: 16px; }
+      .adm-field label { display: block; font-family: var(--font-display); font-weight: 700; font-size: .84rem; margin-bottom: 7px; color: #e9e9ec; }
+      .adm-field .hint { display: block; font-weight: 600; font-size: .78rem; color: #8a8b93; margin-top: 5px; line-height: 1.5; }
+      .adm-field input[type="text"], .adm-field input[type="password"], .adm-field input[type="url"],
+      .adm-field textarea, .adm-field select {
+        width: 100%; background: var(--coal); border: 1px solid var(--line-dark); border-radius: 10px;
+        color: #fff; font-family: var(--font-body); font-size: .95rem; padding: 11px 13px; min-height: 46px;
+      }
+      .adm-field textarea { min-height: 74px; resize: vertical; line-height: 1.55; }
+      .adm-field input:focus, .adm-field textarea:focus, .adm-field select:focus { border-color: var(--orange); outline: none; }
+      .adm-color-row { display: flex; gap: 10px; align-items: center; }
+      .adm-color-row input[type="color"] { width: 52px; height: 46px; padding: 4px; border: 1px solid var(--line-dark); border-radius: 10px; background: var(--coal); cursor: pointer; flex: none; }
+      .adm-color-row input[type="text"] { flex: 1; }
+      .adm-img-row { display: flex; gap: 12px; align-items: flex-start; }
+      .adm-img-row .grow { flex: 1; }
+      .adm-thumb { width: 74px; height: 74px; flex: none; border-radius: 10px; object-fit: cover; border: 1px solid var(--line-dark); background: #1d1e22; }
+      .adm-upload { display: inline-flex; align-items: center; gap: 7px; margin-top: 8px; font-family: var(--font-display); font-weight: 700; font-size: .8rem; color: var(--orange); border: 1px solid rgba(242,98,28,.5); padding: 8px 13px; border-radius: 999px; cursor: pointer; min-height: 36px; }
+      .adm-upload:hover { background: rgba(242,98,28,.12); }
+      .adm-upload input { display: none; }
+      .adm-btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        font-family: var(--font-display); font-weight: 700; font-size: .92rem; cursor: pointer;
+        padding: 12px 22px; min-height: 48px; border-radius: 999px; border: 2px solid transparent;
+        background: var(--orange); color: #fff; text-decoration: none; transition: background .2s ease;
+      }
+      .adm-btn:hover { background: var(--orange-deep); }
+      .adm-btn.ghost { background: transparent; border-color: #3a3b41; color: #e9e9ec; }
+      .adm-btn.ghost:hover { border-color: var(--orange); color: var(--orange); }
+      .adm-btn.small { padding: 8px 15px; min-height: 38px; font-size: .82rem; }
+      .adm-btn.danger { background: transparent; border-color: #5a2323; color: #ff9c9c; }
+      .adm-btn.danger:hover { background: #3a1515; }
+      .adm-btn:disabled { opacity: .55; cursor: wait; }
+      .adm-err { color: #ff9c9c; font-size: .9rem; font-weight: 600; min-height: 1.3em; margin: 10px 0 0; }
+      .adm-ok { color: #7be2a0; font-size: .9rem; font-weight: 600; min-height: 1.3em; margin: 10px 0 0; }
+      .adm-link { color: var(--orange); font-weight: 700; cursor: pointer; background: none; border: none; font-size: .88rem; padding: 6px 0; font-family: var(--font-body); }
+      .adm-topbar {
+        position: sticky; top: 0; z-index: 20; background: rgba(10,10,11,.94); backdrop-filter: blur(10px);
+        border-bottom: 1px solid var(--line-dark); margin: 0 -20px; padding: 14px 20px;
+        display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+      }
+      .adm-topbar .ttl { font-family: var(--font-display); font-weight: 900; font-size: 1.15rem; margin-right: auto; }
+      .adm-topbar .ttl span { color: var(--orange); }
+      .adm-status { font-size: .84rem; font-weight: 700; color: #ffb287; width: 100%; }
+      .adm-status.ok { color: #7be2a0; }
+      .adm-status.bad { color: #ff9c9c; }
+      .adm-tabs { display: flex; gap: 8px; overflow-x: auto; padding: 18px 0 4px; scrollbar-width: none; }
+      .adm-tabs::-webkit-scrollbar { display: none; }
+      .adm-tab {
+        flex: none; font-family: var(--font-display); font-weight: 700; font-size: .86rem; cursor: pointer;
+        padding: 10px 17px; min-height: 42px; border-radius: 999px; white-space: nowrap;
+        background: var(--coal-2); border: 1px solid var(--line-dark); color: #c9cacf;
+      }
+      .adm-tab.active { background: var(--orange); border-color: var(--orange); color: #fff; }
+      .adm-panel { padding-top: 22px; }
+      .adm-panel[hidden] { display: none; }
+      .adm-panel > h2 { font-family: var(--font-display); font-size: 1.35rem; margin: 0 0 6px; }
+      .adm-panel > .adm-sub { margin-bottom: 20px; }
+      .adm-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
+      @media (max-width: 720px) { .adm-grid2 { grid-template-columns: 1fr; } }
+      .adm-item {
+        background: var(--coal-2); border: 1px solid var(--line-dark); border-radius: 14px;
+        padding: 18px; margin-bottom: 16px;
+      }
+      .adm-item-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+      .adm-item-head b { font-family: var(--font-display); font-size: .95rem; margin-right: auto; }
+      .adm-item-head .n { background: var(--orange); color: #fff; font-family: var(--font-display); font-weight: 800; font-size: .74rem; padding: 4px 9px; border-radius: 7px; flex: none; }
+      .adm-mini { font-family: var(--font-display); font-weight: 700; font-size: .76rem; cursor: pointer; padding: 6px 11px; min-height: 32px; border-radius: 8px; background: var(--coal); border: 1px solid var(--line-dark); color: #c9cacf; }
+      .adm-mini:hover { border-color: var(--orange); color: var(--orange); }
+      .adm-mini.del:hover { border-color: #ff9c9c; color: #ff9c9c; }
+      .adm-presets { display: flex; flex-wrap: wrap; gap: 10px; margin: 4px 0 20px; }
+      .adm-preset { display: inline-flex; align-items: center; gap: 9px; cursor: pointer; background: var(--coal); border: 1px solid var(--line-dark); color: #e9e9ec; font-family: var(--font-display); font-weight: 700; font-size: .84rem; padding: 9px 15px; min-height: 42px; border-radius: 999px; }
+      .adm-preset i { width: 18px; height: 18px; border-radius: 50%; background: var(--pc, #f2621c); flex: none; }
+      .adm-preset:hover { border-color: var(--orange); }
+      .adm-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
+      .adm-log { background: #060607; border: 1px solid var(--line-dark); border-radius: 12px; padding: 14px 16px; font-size: .85rem; line-height: 1.65; color: #b8b9bf; white-space: pre-wrap; word-break: break-word; min-height: 60px; margin-top: 16px; }
+      .adm-divider { border: none; border-top: 1px solid var(--line-dark); margin: 26px 0; }
+      .adm-toggle { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 700; font-size: .9rem; padding: 8px 0; background: none; border: none; color: #e9e9ec; font-family: var(--font-body); }
+      .adm-toggle .pill { width: 46px; height: 26px; border-radius: 999px; background: #3a3b41; position: relative; flex: none; transition: background .2s ease; }
+      .adm-toggle .pill::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: left .2s ease; }
+      .adm-toggle[aria-pressed="true"] .pill { background: var(--orange); }
+      .adm-toggle[aria-pressed="true"] .pill::after { left: 23px; }
     </style>
   </head>
   <body class="preloading">
@@ -2308,7 +2406,7 @@
         </div>
         <div class="footer-bottom">
           <span class="brand-line">© 2026 <b>Grow<span>Mark</span></b> Media &amp; Marketing Agency. All rights reserved.</span>
-          <span>Digital Marketing &nbsp;•&nbsp; Graphic Design &nbsp;•&nbsp; Branding</span>
+          <span>Digital Marketing &nbsp;•&nbsp; Graphic Design &nbsp;•&nbsp; Branding &nbsp;•&nbsp; <a href="#admin" style="color:#83848b;text-decoration:underline;">Admin Panel</a></span>
         </div>
       </div>
     </footer>
@@ -2320,6 +2418,406 @@
       <a class="fcta call" style="--cd:.34s" href="tel:+918368737562" aria-label="Call GrowMark — +91 836 873 7562"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>
     </aside>
 
+    <script>
+      // ============ CMS LOADER — applies assets/content.json over the built-in
+      // content. The HTML below is the permanent fallback: if content.json is
+      // missing, slow or broken, the site shows exactly what it shows today.
+      // The Admin Panel (open #admin) edits that one JSON file.
+      window.__gmApplyContent = function (c) {
+        if (!c || typeof c !== 'object') return;
+        var q = function (s, r) { return (r || document).querySelector(s); };
+        var qa = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+        function T(el, v) { if (el && v != null) el.textContent = v; }
+        function H(el, v) { if (el && v != null) el.innerHTML = v; }
+        function A(el, name, v) { if (el && v != null) el.setAttribute(name, v); }
+        function safe(fn) { try { fn(); } catch (e) { /* one section failing never breaks the page */ } }
+        function setBtnLabel(btn, txt) {
+          if (!btn || txt == null) return;
+          var t = btn.querySelector('.btn-txt');
+          if (t) { t.textContent = txt; return; }
+          for (var i = 0; i < btn.childNodes.length; i++) {
+            if (btn.childNodes[i].nodeType === 3 && btn.childNodes[i].textContent.trim()) { btn.childNodes[i].textContent = txt + ' '; return; }
+          }
+        }
+        function setRowValue(row, v) {
+          // contact rows: <span><small>Label</small>VALUE</span> — value is the trailing text node
+          if (!row || v == null) return;
+          var span = row.querySelector('span');
+          if (!span) return;
+          for (var i = span.childNodes.length - 1; i >= 0; i--) {
+            if (span.childNodes[i].nodeType === 3) { span.childNodes[i].textContent = v; return; }
+          }
+          span.appendChild(document.createTextNode(v));
+        }
+        function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+        safe(function () { // THEME
+          var t = c.theme; if (!t) return;
+          var root = document.documentElement;
+          if (t.accent) root.style.setProperty('--orange', t.accent);
+          if (t.accentDeep) root.style.setProperty('--orange-deep', t.accentDeep);
+          if (t.accentSoft) root.style.setProperty('--orange-soft', t.accentSoft);
+          if (t.logo) qa('img[src="assets/logo-light.png"], img[src="assets/logo-dark.png"]').forEach(function (im) { im.src = t.logo; });
+        });
+
+        safe(function () { // HERO
+          var h = c.hero; if (!h) return;
+          var tag = q('.hero-tag');
+          if (tag && h.tag != null) {
+            var dot = tag.querySelector('.dot');
+            tag.textContent = '';
+            if (dot) tag.appendChild(dot);
+            tag.appendChild(document.createTextNode(' ' + h.tag));
+          }
+          H(q('.hero h1'), h.titleHtml);
+          T(q('.hero p.lede'), h.lede);
+          var acts = qa('.hero-actions .btn');
+          if (acts[0]) setBtnLabel(acts[0], h.btnPrimary);
+          if (acts[1]) setBtnLabel(acts[1], h.btnSecondary);
+          if (h.stats) qa('.hero-stats .stat').forEach(function (st, i) {
+            var s = h.stats[i]; if (!s) return;
+            T(st.querySelector('b'), s.value); T(st.querySelector('small'), s.label);
+          });
+        });
+
+        safe(function () { // MARQUEE — track is duplicated for the loop, so write it twice
+          if (!c.marquee || !c.marquee.length) return;
+          var track = q('#marqueeTrack'); if (!track) return;
+          var html = c.marquee.map(function (m) { return '<span>' + esc(m) + '</span>'; }).join('');
+          track.innerHTML = html + html;
+        });
+
+        safe(function () { // SERVICES
+          var s = c.services; if (!s) return;
+          H(q('#services .sec-head h2'), s.headingHtml);
+          T(q('#services .sec-head p'), s.intro);
+          if (s.groups) qa('#services .svc-group-label').forEach(function (g, i) {
+            if (s.groups[i] == null) return;
+            for (var j = 0; j < g.childNodes.length; j++) {
+              if (g.childNodes[j].nodeType === 3 && g.childNodes[j].textContent.trim()) { g.childNodes[j].textContent = ' ' + s.groups[i] + ' '; break; }
+            }
+          });
+          if (s.cards) qa('#services .svc-card').forEach(function (card, i) {
+            var d = s.cards[i]; if (!d) return;
+            T(card.querySelector('h3'), d.title);
+            T(card.querySelector('p'), d.desc);
+            if (d.points) {
+              var ul = card.querySelector('ul'); if (!ul) return;
+              var lis = qa('li', ul);
+              d.points.forEach(function (p, k) { if (lis[k]) lis[k].textContent = p; else { var li = document.createElement('li'); li.textContent = p; ul.appendChild(li); } });
+              for (var k = d.points.length; k < lis.length; k++) lis[k].remove();
+            }
+          });
+        });
+
+        safe(function () { // ABOUT
+          var a = c.about; if (!a) return;
+          H(q('#about .sec-head h2'), a.headingHtml);
+          if (a.paragraphs) qa('.about-copy > p').forEach(function (p, i) { H(p, a.paragraphs[i]); });
+          if (a.checklist) qa('.check-list li').forEach(function (li, i) {
+            if (a.checklist[i] == null) return;
+            for (var j = li.childNodes.length - 1; j >= 0; j--) {
+              if (li.childNodes[j].nodeType === 3 && li.childNodes[j].textContent.trim()) { li.childNodes[j].textContent = ' ' + a.checklist[i]; break; }
+            }
+          });
+          T(q('.about-panel h3'), a.panelTitle);
+          T(q('.about-panel > p'), a.panelIntro);
+          if (a.steps) qa('.process .step').forEach(function (st, i) {
+            var d = a.steps[i]; if (!d) return;
+            T(st.querySelector('h4'), d.title); T(st.querySelector('p'), d.desc);
+          });
+        });
+
+        safe(function () { // PORTFOLIO headings + showcase heads
+          var p = c.portfolio; if (!p) return;
+          H(q('#portfolio .sec-head h2'), p.headingHtml);
+          T(q('#portfolio .sec-head p'), p.intro);
+          var shows = qa('#portfolio .showcase');
+          var map = [p.insta, p.pack, p.social, p.ads, p.logo];
+          shows.forEach(function (sh, i) {
+            var d = map[i]; if (!d) return;
+            T(sh.querySelector('.show-head h3'), d.title);
+            T(sh.querySelector('.show-head .count'), d.count);
+            H(sh.querySelector('.show-sub'), d.sub);
+          });
+        });
+
+        function syncList(railSel, items, update, build) {
+          var rail = q(railSel); if (!rail || !items) return;
+          var cards = qa(':scope > article', rail);
+          items.forEach(function (item, i) {
+            if (cards[i]) { update(cards[i], item, i); }
+            else { var el = build(item, i); if (el) rail.appendChild(el); }
+          });
+          for (var k = items.length; k < cards.length; k++) cards[k].remove();
+        }
+        var LIKE_SVGS = '<div class="likes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></div>';
+        var OPEN_SVG = ' <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="8 7 17 7 17 16"/></svg>';
+
+        safe(function () { // INSTAGRAM CARDS (in place — keeps slide-thumbnail behaviour)
+          syncList('#railInsta', c.instaCards, function (card, d) {
+            T(card.querySelector('.post-head small'), d.label);
+            T(card.querySelector('.ig-ptitle'), d.title);
+            var cap = card.querySelector('.post-cap p');
+            if (cap && d.captionHtml != null) cap.innerHTML = '<b>growmark_media</b> ' + d.captionHtml;
+            var main = card.querySelector('.ig-main');
+            if (main && d.image) { main.src = d.image; }
+            if (d.slides && d.slides.length) {
+              var thumbs = qa('.ig-thumb', card);
+              thumbs.forEach(function (th, k) { if (d.slides[k]) { th.setAttribute('data-src', d.slides[k]); var ti = th.querySelector('img'); if (ti) ti.src = d.slides[k]; } });
+              if (main && d.slides[0]) main.src = d.slides[0];
+            }
+            A(card.querySelector('.ig-open'), 'href', d.link);
+          }, function (d) {
+            var el = document.createElement('article'); el.className = 'post-card';
+            el.innerHTML = '<div class="post-head"><span class="av">GM</span><div><b>growmark_media</b><small>' + esc(d.label) + '</small></div></div>' +
+              '<div class="ig-media"><img class="ig-main" src="' + esc(d.image) + '" alt="' + esc(d.title) + '" loading="lazy" /></div>' +
+              '<div class="post-cap"><h4 class="ig-ptitle">' + esc(d.title) + '</h4><p><b>growmark_media</b> ' + (d.captionHtml || '') + '</p>' +
+              '<a class="ig-open" href="' + esc(d.link) + '" target="_blank" rel="noopener">View on Instagram' + OPEN_SVG + '</a></div>';
+            return el;
+          });
+        });
+
+        function packInner(d) {
+          if (d.type === 'photo') return '<div class="pk-stage photo"><img src="' + esc(d.image) + '" alt="' + esc(d.title) + '" loading="lazy" /></div>';
+          var style = '--p1:' + esc(d.p1 || '#f2621c') + ';--p2:' + esc(d.p2 || '#b91c1c') + (d.lid ? ';--lid:' + esc(d.lid) : '');
+          return '<div class="pk-stage" style="background:' + esc(d.bg || '#fdf3e0') + '"><div class="pack ' + esc(d.shape || 'pouch') + '" style="' + style + '">' +
+            (d.seal ? '<span class="seal">' + esc(d.seal) + '</span>' : '') +
+            '<span class="pb">' + esc(d.pb) + '</span><span class="pn">' + esc(d.pn) + '</span><span class="ps">' + esc(d.ps) + '</span><span class="pw">' + esc(d.pw) + '</span></div></div>';
+        }
+        safe(function () { // PACKAGING CARDS
+          syncList('#railPack', c.packCards, function (card, d) {
+            var stage = card.querySelector('.pk-stage');
+            var isPhoto = stage && stage.classList.contains('photo');
+            if ((d.type === 'photo') === !!isPhoto && stage) {
+              if (d.type === 'photo') { var im = stage.querySelector('img'); if (im && d.image) im.src = d.image; }
+              else {
+                stage.style.background = d.bg || '';
+                var pack = stage.querySelector('.pack');
+                if (pack) {
+                  pack.className = 'pack ' + (d.shape || 'pouch');
+                  pack.style.setProperty('--p1', d.p1 || '#f2621c'); pack.style.setProperty('--p2', d.p2 || '#b91c1c');
+                  if (d.lid) pack.style.setProperty('--lid', d.lid);
+                  var seal = pack.querySelector('.seal');
+                  if (d.seal) { if (!seal) { seal = document.createElement('span'); seal.className = 'seal'; pack.insertBefore(seal, pack.firstChild); } seal.textContent = d.seal; }
+                  else if (seal) seal.remove();
+                  T(pack.querySelector('.pb'), d.pb); T(pack.querySelector('.pn'), d.pn); T(pack.querySelector('.ps'), d.ps); T(pack.querySelector('.pw'), d.pw);
+                }
+              }
+            } else if (stage) { stage.outerHTML = packInner(d); }
+            T(card.querySelector('.pk-meta h4'), d.title);
+            T(card.querySelector('.pk-meta p'), d.desc);
+          }, function (d) {
+            var el = document.createElement('article'); el.className = 'pk-card';
+            el.innerHTML = packInner(d) + '<div class="pk-meta"><h4>' + esc(d.title) + '</h4><p>' + esc(d.desc) + '</p></div>';
+            return el;
+          });
+        });
+
+        safe(function () { // SOCIAL POST CARDS
+          syncList('#railSocial', c.socialCards, function (card, d) {
+            T(card.querySelector('.post-head .av'), d.av);
+            T(card.querySelector('.post-head b'), d.name);
+            T(card.querySelector('.post-head small'), d.label);
+            var media = card.querySelector('.post-media'), art = card.querySelector('.post-art');
+            if (d.type === 'media' && media) { var im = media.querySelector('img'); if (im && d.image) im.src = d.image; T(media.querySelector('.offer'), d.offer); }
+            else if (d.type !== 'media' && art) {
+              art.style.setProperty('--p1', d.p1 || '#f2621c'); art.style.setProperty('--p2', d.p2 || '#7c2d12');
+              T(art.querySelector('b'), d.artTitle);
+              var spans = qa(':scope > span', art);
+              spans.forEach(function (sp) { if (!sp.classList.contains('pa-off') && !sp.classList.contains('pa-icon')) T(sp, d.artSub); });
+              T(art.querySelector('.pa-off'), d.offer);
+            } else {
+              // type changed — rebuild the visual block
+              var block = media || art; if (!block) return;
+              var tmp = document.createElement('div');
+              tmp.innerHTML = d.type === 'media'
+                ? '<div class="post-media"><img src="' + esc(d.image) + '" alt="' + esc(d.name) + '" loading="lazy" />' + (d.offer ? '<span class="offer">' + esc(d.offer) + '</span>' : '') + '</div>'
+                : '<div class="post-art" style="--p1:' + esc(d.p1 || '#f2621c') + ';--p2:' + esc(d.p2 || '#7c2d12') + '"><b>' + esc(d.artTitle) + '</b><span>' + esc(d.artSub) + '</span>' + (d.offer ? '<span class="pa-off">' + esc(d.offer) + '</span>' : '') + '</div>';
+              block.parentNode.replaceChild(tmp.firstChild, block);
+            }
+            var cap = card.querySelector('.post-cap p'); if (cap && d.captionHtml != null) cap.innerHTML = d.captionHtml;
+          }, function (d) {
+            var el = document.createElement('article'); el.className = 'post-card';
+            var visual = d.type === 'media'
+              ? '<div class="post-media"><img src="' + esc(d.image) + '" alt="' + esc(d.name) + '" loading="lazy" />' + (d.offer ? '<span class="offer">' + esc(d.offer) + '</span>' : '') + '</div>'
+              : '<div class="post-art" style="--p1:' + esc(d.p1 || '#f2621c') + ';--p2:' + esc(d.p2 || '#7c2d12') + '"><b>' + esc(d.artTitle) + '</b><span>' + esc(d.artSub) + '</span>' + (d.offer ? '<span class="pa-off">' + esc(d.offer) + '</span>' : '') + '</div>';
+            el.innerHTML = '<div class="post-head"><span class="av">' + esc(d.av || 'GM') + '</span><div><b>' + esc(d.name) + '</b><small>' + esc(d.label) + '</small></div></div>' + visual +
+              '<div class="post-cap">' + LIKE_SVGS + '<p>' + (d.captionHtml || '') + '</p></div>';
+            return el;
+          });
+        });
+
+        safe(function () { // META ADS CARDS
+          syncList('#railAds', c.adsCards, function (card, d) {
+            A(card.querySelector('a.ad-photo'), 'href', d.link);
+            var im = card.querySelector('.ad-photo img'); if (im && d.image) im.src = d.image;
+            T(card.querySelector('.pk-meta h4'), d.title);
+            T(card.querySelector('.pk-meta p'), d.desc);
+          }, function (d) {
+            var el = document.createElement('article'); el.className = 'ad-card';
+            el.innerHTML = '<a class="ad-photo sm" href="' + esc(d.link) + '" target="_blank" rel="noopener"><img src="' + esc(d.image) + '" alt="' + esc(d.title) + '" loading="lazy" /></a><div class="pk-meta"><h4>' + esc(d.title) + '</h4><p>' + esc(d.desc) + '</p></div>';
+            return el;
+          });
+        });
+
+        safe(function () { // LOGO CARDS
+          syncList('#railLogo', c.logoCards, function (card, d) {
+            var stage = card.querySelector('.logo-stage');
+            if (stage) {
+              if (d.bg) stage.style.setProperty('--bg', d.bg);
+              if (d.fg) stage.style.setProperty('--fg', d.fg);
+              if (d.ac) stage.style.setProperty('--ac', d.ac);
+              var mark = stage.querySelector('.mark');
+              if (mark) mark.classList.toggle('sq', d.shape === 'sq');
+              H(stage.querySelector('b'), d.nameHtml);
+              T(stage.querySelector('small'), d.small);
+            }
+            T(card.querySelector('.logo-meta h4'), d.title);
+            T(card.querySelector('.logo-meta p'), d.desc);
+          }, function (d) {
+            var el = document.createElement('article'); el.className = 'logo-card';
+            el.innerHTML = '<div class="logo-stage" style="--bg:' + esc(d.bg || '#fff') + ';--fg:' + esc(d.fg || '#131315') + ';--ac:' + esc(d.ac || '#f2621c') + '"><span class="mark' + (d.shape === 'sq' ? ' sq' : '') + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.6L18.5 9l-4.6 1.4L12 15l-1.9-4.6L5.5 9l4.6-1.4L12 3z"/></svg></span><b>' + (d.nameHtml || '') + '</b><small>' + esc(d.small) + '</small></div><div class="logo-meta"><h4>' + esc(d.title) + '</h4><p>' + esc(d.desc) + '</p></div>';
+            return el;
+          });
+        });
+
+        safe(function () { // WEB & UI/UX SHOWCASE
+          var w = c.web; if (!w) return;
+          H(q('.ws-head h3'), w.headingHtml);
+          T(q('.ws-head p'), w.intro);
+          if (w.chips) {
+            var chips = q('.ws-chips');
+            if (chips) chips.innerHTML = w.chips.map(function (ch, i) { return '<span><b>' + ('0' + (i + 1)).slice(-2) + '</b> ' + esc(ch) + '</span>'; }).join('');
+          }
+          if (w.cards) qa('.ws-grid .work-card').forEach(function (card, i) {
+            var d = w.cards[i]; if (!d) return;
+            T(card.querySelector('h3'), d.title);
+            T(card.querySelector('.meta p'), d.desc);
+            T(card.querySelector('.tag'), d.tag);
+            var im = card.querySelector('.thumb img'); if (im && d.image) im.src = d.image;
+          });
+        });
+
+        safe(function () { // BRANDS
+          var bs = c.brandsSection;
+          if (bs) { H(q('#brands .sec-head h2'), bs.headingHtml); T(q('#brands .sec-head p'), bs.intro); }
+          var grid = q('.brand-grid'); if (!grid || !c.brands) return;
+          var tiles = qa(':scope > article', grid);
+          c.brands.forEach(function (d, i) {
+            if (tiles[i]) {
+              var tile = tiles[i];
+              tile.style.setProperty('--b1', d.b1 || '#f2621c'); tile.style.setProperty('--b2', d.b2 || '#b91c1c');
+              var im = tile.querySelector('.bimg img'); if (im && d.image) im.src = d.image;
+              T(tile.querySelector('.bmark'), d.initials);
+              T(tile.querySelector('h3'), d.name);
+              T(tile.querySelector('.bbody > p'), d.detail);
+              T(tile.querySelector('.btag'), d.tag);
+            } else {
+              var el = document.createElement('article'); el.className = 'brand-tile';
+              el.style.setProperty('--b1', d.b1 || '#f2621c'); el.style.setProperty('--b2', d.b2 || '#b91c1c');
+              el.innerHTML = '<div class="bimg"><img src="' + esc(d.image) + '" alt="' + esc(d.name) + '" loading="lazy" /></div><div class="bbody"><div class="bhead"><span class="bmark">' + esc(d.initials) + '</span><h3>' + esc(d.name) + '</h3></div><p>' + esc(d.detail) + '</p><span class="btag">' + esc(d.tag) + '</span></div>';
+              grid.appendChild(el);
+            }
+          });
+          for (var k = c.brands.length; k < tiles.length; k++) tiles[k].remove();
+        });
+
+        safe(function () { // WHY CHOOSE US
+          var w = c.why; if (!w) return;
+          H(q('#why-us .sec-head h2'), w.headingHtml);
+          T(q('#why-us .sec-head p'), w.intro);
+          if (w.cards) qa('.why-card').forEach(function (card, i) {
+            var d = w.cards[i]; if (!d) return;
+            T(card.querySelector('h3'), d.title); T(card.querySelector('p'), d.desc);
+          });
+          T(q('.why-band p'), w.bandText);
+          setBtnLabel(q('.why-band .btn'), w.bandBtn);
+        });
+
+        safe(function () { // WHO WE ARE
+          var w = c.who; if (!w) return;
+          H(q('#who-we-are .sec-head h2'), w.headingHtml);
+          if (w.paragraphs) qa('.who-copy > p').forEach(function (p, i) { H(p, w.paragraphs[i]); });
+          if (w.values) qa('.value-card').forEach(function (card, i) {
+            var d = w.values[i]; if (!d) return;
+            T(card.querySelector('h3'), d.title); T(card.querySelector('p'), d.desc);
+          });
+          T(q('.team-strip h3'), w.rolesTitle);
+          if (w.roles) {
+            var ul = q('.roles');
+            if (ul) ul.innerHTML = w.roles.map(function (r, i) { return '<li><b>' + ('0' + (i + 1)).slice(-2) + '</b> ' + esc(r) + '</li>'; }).join('');
+          }
+        });
+
+        safe(function () { // CONTACT + global contact links + FOOTER
+          var ct = c.contact; if (!ct) return;
+          H(q('#contact .sec-head h2'), ct.headingHtml);
+          T(q('#contact .sec-head p'), ct.intro);
+          if (ct.steps) qa('.next-steps .ns').forEach(function (ns, i) {
+            var d = ct.steps[i]; if (!d) return;
+            T(ns.querySelector('h3'), d.title); T(ns.querySelector('p'), d.desc);
+          });
+          var rows = qa('.contact-details > *');
+          var vals = [ct.phoneDisplay, ct.whatsappDisplay, ct.email, ct.instagramDisplay, ct.address];
+          var hrefs = [ct.phoneLink, ct.whatsappLink, ct.email ? 'mailto:' + ct.email : null, ct.instagramUrl, null];
+          rows.forEach(function (row, i) { setRowValue(row, vals[i]); if (hrefs[i] && row.tagName === 'A') row.setAttribute('href', hrefs[i]); });
+          H(q('.contact-note'), ct.noteHtml);
+          qa('a[href^="tel:"]').forEach(function (a) { if (ct.phoneLink) a.setAttribute('href', ct.phoneLink); });
+          qa('a[href^="https://wa.me"]').forEach(function (a) { if (ct.whatsappLink && a.id !== 'waBtn') a.setAttribute('href', ct.whatsappLink); });
+          qa('a[href^="mailto:"]').forEach(function (a) { if (ct.email && a.getAttribute('href').indexOf('formsubmit') < 0) a.setAttribute('href', 'mailto:' + ct.email); });
+          var frows = qa('.footer-contact li > *');
+          frows.forEach(function (row, i) { setRowValue(row, vals[i]); if (hrefs[i] && row.tagName === 'A') row.setAttribute('href', hrefs[i]); });
+          var soc = qa('footer.site .socials a');
+          if (soc[0] && ct.instagramUrl) soc[0].setAttribute('href', ct.instagramUrl);
+          if (soc[1] && ct.whatsappLink) soc[1].setAttribute('href', ct.whatsappLink);
+          if (soc[2] && ct.phoneLink) soc[2].setAttribute('href', ct.phoneLink);
+          if (soc[3] && ct.email) soc[3].setAttribute('href', 'mailto:' + ct.email);
+          var fcta = qa('.float-cta a');
+          if (fcta[0] && ct.instagramUrl) fcta[0].setAttribute('href', ct.instagramUrl);
+          if (fcta[1] && ct.whatsappLink) fcta[1].setAttribute('href', ct.whatsappLink);
+          if (fcta[2] && ct.phoneLink) fcta[2].setAttribute('href', ct.phoneLink);
+          // Enquiry-form service options — rebuild only when the list actually changed,
+          // then re-wire selection with delegation (the form script bound the old nodes).
+          if (ct.serviceOptions && ct.serviceOptions.length) {
+            var list = q('#csList'), input = q('#fService'), btnText = q('#csBtnText');
+            if (list && input) {
+              var current = qa('.cs-opt', list).map(function (o) { return o.getAttribute('data-value'); });
+              var changed = current.length !== ct.serviceOptions.length || current.some(function (v, i) { return v !== ct.serviceOptions[i]; });
+              if (changed) {
+                if (ct.serviceOptions.indexOf(input.value) < 0) input.value = ct.serviceOptions[0];
+                list.innerHTML = ct.serviceOptions.map(function (o) {
+                  return '<li class="cs-opt" role="option" tabindex="-1" aria-selected="' + (o === input.value) + '" data-value="' + esc(o) + '">' + esc(o) + '</li>';
+                }).join('');
+                if (btnText) btnText.textContent = input.value;
+                list.addEventListener('click', function (e) {
+                  var opt = e.target.closest ? e.target.closest('.cs-opt') : null;
+                  if (!opt) return;
+                  input.value = opt.getAttribute('data-value');
+                  if (btnText) btnText.textContent = input.value;
+                  qa('.cs-opt', list).forEach(function (o) { o.setAttribute('aria-selected', o === opt ? 'true' : 'false'); });
+                  list.classList.remove('open');
+                  var b = q('#csBtn'); if (b) { b.setAttribute('aria-expanded', 'false'); b.focus(); }
+                });
+              }
+            }
+          }
+          var f = c.footer;
+          if (f) {
+            T(q('footer.site .footer-grid > div:first-child > p'), f.about);
+            T(q('.footer-cta > p'), f.ctaText);
+          }
+        });
+      };
+      (function () {
+        if (window.location.hash === '#admin') return; // panel loads its own copy
+        if (!window.fetch) return;
+        fetch('assets/content.json', { cache: 'no-cache' })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (c) { if (c) window.__gmApplyContent(c); })
+          .catch(function () { /* fallback content stays */ });
+      })();
+    </script>
     <script>
       // Preloader — logo centre, "GrowMark" types out, welcome line, then the site reveals
       (function () {
@@ -3077,5 +3575,53 @@
         });
       })();
     </script>
+    <!-- ================= ADMIN PANEL =================
+         Opens only at #admin. The editor UI is generated by
+         assets/admin.js. No password or token exists in this file:
+         the password hash and the GitHub token live only in the
+         admin's own browser storage. -->
+    <div id="adminRoot" hidden>
+      <div class="adm-auth" id="admAuth">
+        <div class="adm-card" id="admSetup" hidden>
+          <h1>GrowMark <span class="accent">Admin</span> — Setup</h1>
+          <p class="adm-sub">Panel pehli baar khul raha hai. Apna <b>alag admin password</b> set karo (kam se kam 6 characters). Ye password sirf is browser me save hoga — site ke code me kabhi nahi likha jayega, aur ye tumhara GoDaddy/Gmail password bilkul nahi hai.</p>
+          <div class="adm-field">
+            <label for="admNewPw">New admin password</label>
+            <input type="password" id="admNewPw" autocomplete="new-password" placeholder="Apna naya admin password" />
+          </div>
+          <div class="adm-field">
+            <label for="admNewPw2">Confirm password</label>
+            <input type="password" id="admNewPw2" autocomplete="new-password" placeholder="Wahi password dobara" />
+          </div>
+          <button class="adm-btn" id="admSetupBtn" type="button">Set Password &amp; Open Panel</button>
+          <p class="adm-err" id="admSetupErr" role="alert"></p>
+        </div>
+        <div class="adm-card" id="admLogin" hidden>
+          <h1>GrowMark <span class="accent">Admin</span></h1>
+          <p class="adm-sub">Panel kholne ke liye apna admin password daalo. Password is browser ke bahar kahin save nahi hota.</p>
+          <div class="adm-field">
+            <label for="admPw">Admin password</label>
+            <input type="password" id="admPw" autocomplete="current-password" placeholder="Admin password" />
+          </div>
+          <button class="adm-btn" id="admLoginBtn" type="button">Unlock Panel</button>
+          <p class="adm-err" id="admLoginErr" role="alert"></p>
+          <hr class="adm-divider" />
+          <button class="adm-link" id="admResetBtn" type="button">Password bhool gaye? Panel reset karo</button>
+          <p class="adm-sub" id="admResetNote" hidden>Reset karne se is browser ka saved password hat jayega aur tum naya password set kar sakoge. Site ka content bilkul safe rahega. Pakka reset karna hai to button ek baar aur dabao.</p>
+        </div>
+      </div>
+      <div class="adm-wrap" id="admApp" hidden>
+        <div class="adm-topbar">
+          <span class="ttl">GrowMark <span>Admin</span></span>
+          <a class="adm-btn ghost small" href="#home">View Site</a>
+          <button class="adm-btn ghost small" id="admLogout" type="button">Log out</button>
+          <button class="adm-btn small" id="admPublishTop" type="button">Publish to Site</button>
+          <p class="adm-status" id="admStatus" role="status" aria-live="polite"></p>
+        </div>
+        <div class="adm-tabs" id="admTabs" role="tablist"></div>
+        <div id="admPanels"></div>
+      </div>
+    </div>
+    <script src="assets/admin.js"></script>
   </body>
 </html>
