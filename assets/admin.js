@@ -46,6 +46,16 @@
     var el = $('#admStatus');
     if (el) { el.textContent = msg || ''; el.className = 'adm-status' + (kind ? ' ' + kind : ''); }
   }
+  /* Big result banner at the top of the panel — every Publish click
+     ends with this clearly visible: working / success (with links) /
+     failure (with the reason). No silent clicks. */
+  function showBanner(html, kind) {
+    var b = $('#admBanner');
+    if (!b) return;
+    b.hidden = false;
+    b.className = 'adm-banner ' + (kind || '');
+    b.innerHTML = html;
+  }
   function markDirty() {
     state.dirty = true;
     setStatus('Unsaved changes hain — "Publish to Site" dabane se ye live site pe chale jayenge.', '');
@@ -149,19 +159,6 @@
       $('#admLoginErr').textContent = '';
     });
 
-    $('#admLogout').addEventListener('click', function () {
-      sessionStorage.removeItem(SES_KEY);
-      state.built = false;
-      $('#admApp').hidden = true;
-      $('#admAuth').hidden = false;
-      $('#admLogin').hidden = false;
-      $('#admSetup').hidden = true;
-      window.scrollTo(0, 0);
-    });
-    $('#admPublishTop').addEventListener('click', function () {
-      switchTab(TABS.length - 1);
-      publish();
-    });
   }
 
   function showApp() {
@@ -881,7 +878,16 @@
   }
   function ghToken() {
     var t = $('#ghToken');
-    return t ? t.value.trim() : (localStorage.getItem(TOKEN_KEY) || '');
+    var v = t ? t.value.trim() : '';
+    if (!v) {
+      /* The token box lives in a tab panel that gets rebuilt (theme
+         change, JSON import, …) — never let an empty box hide a token
+         that IS saved in this browser. Fall back to localStorage and
+         refill the box so the admin can see it is there. */
+      try { v = (localStorage.getItem(TOKEN_KEY) || '').trim(); } catch (e) { v = ''; }
+      if (v && t) t.value = v;
+    }
+    return v;
   }
   function ghApi(path, opts) {
     opts = opts || {};
@@ -894,10 +900,25 @@
       return res.text().then(function (txt) {
         var data = null;
         try { data = JSON.parse(txt); } catch (e) {}
-        if (!res.ok) throw new Error((data && data.message) ? data.message : ('GitHub error ' + res.status));
+        if (!res.ok) {
+          var err = new Error((data && data.message) ? data.message : ('GitHub error ' + res.status));
+          err.status = res.status;
+          throw err;
+        }
         return data;
       });
+    }, function () {
+      throw new Error('GitHub se connect hi nahi ho paya — internet connection check karke dobara try karo.');
     });
+  }
+  /* Turn GitHub's raw error into a plain instruction the admin can act on. */
+  function ghExplain(e) {
+    var m = (e && e.message) || 'Unknown error';
+    if (e && e.status === 401) return 'GitHub token galat hai ya expire ho gaya hai (GitHub bola: "' + m + '"). Publish tab ke "GitHub Connection" me sahi token dobara daalo, phir Publish karo.';
+    if (e && e.status === 403) return 'Token ko is repo pe likhne ki permission nahi mili (GitHub bola: "' + m + '"). Token me repo "growmark-media" aur permission "Contents: Read and write" hona chahiye — naya token banakar Publish tab me daal do.';
+    if (e && e.status === 404) return 'Repo ya file nahi mili (GitHub bola: "' + m + '"). Publish tab me owner "mrAvi17" aur repo "growmark-media" sahi likha hai, ye check karo.';
+    if (e && e.status === 422) return 'GitHub ne file accept nahi ki (GitHub bola: "' + m + '"). Ek baar page reload karke dobara Publish try karo.';
+    return m;
   }
   function b64EncodeUnicode(str) {
     var bytes = new TextEncoder().encode(str);
@@ -927,10 +948,10 @@
           method: 'PUT',
           body: JSON.stringify({ message: 'Upload image via Admin Panel: ' + safeName, content: b64, branch: gh.branch })
         }).then(function () {
-          setStatus('Image upload ho gayi: ' + path + ' — Publish karna mat bhoolna.', 'ok');
+          setStatus('Photo GitHub pe upload ho gayi ✓ — ab bas upar wala "Publish / Submit" button dabao, photo live site pe aa jayegi.', 'ok');
           done(path);
         }).catch(function (e) {
-          setStatus('Image upload fail: ' + e.message + ' — image data-URL ke roop me rakh di hai (file badi ho sakti hai).', 'bad');
+          setStatus('Photo panel me lag gayi hai ✓ — abhi GitHub pe direct upload nahi ho payi (' + ghExplain(e) + ') Koi baat nahi: "Publish / Submit" dabane par photo apne aap GitHub pe upload hokar live ho jayegi.', 'bad');
           done(dataUrl);
         });
       };
@@ -939,54 +960,116 @@
       var r2 = new FileReader();
       r2.onload = function () {
         var du = String(r2.result || '');
-        setStatus('GitHub token nahi mila — image isi content ke andar data-URL bankar rahegi (' + Math.round(du.length / 1024) + ' KB). Behtar hoga: pehle Publish tab me token daalo, phir image upload karo.', '');
+        setStatus('Photo panel me lag gayi hai ✓ — "Publish / Submit" dabane par ye GitHub pe chali jayegi. Bas Publish tab me GitHub token daala hona chahiye, warna Publish wahi ruk kar bata dega.', '');
         done(du);
       };
       r2.readAsDataURL(file);
     }
   }
 
+  /* Collect every photo still stored as an inline data-URL (its direct
+     GitHub upload failed, or no token was present when it was added).
+     Publish uploads these to the repo first, so one Publish click
+     takes EVERYTHING live — photo add → Publish → done. */
+  function findDataUrls(node, out) {
+    if (!node || typeof node !== 'object') return;
+    Object.keys(node).forEach(function (k) {
+      var v = node[k];
+      if (typeof v === 'string' && v.indexOf('data:image/') === 0 && v.indexOf(';base64,') > 0) out.push({ obj: node, key: k, value: v });
+      else if (v && typeof v === 'object') findDataUrls(v, out);
+    });
+  }
+
+  var publishing = false;
   function publish() {
+    if (publishing) return;
     var gh = ghSettingsFromUI();
     var token = ghToken();
     var log = $('#pubLog');
-    function plog(m) { if (log) log.textContent = m; setStatus(m, ''); }
-    if (!token) { plog('Pehle GitHub token daalo (Publish & Settings tab me neeche diya hai — token banana bilkul free hai, 2 minute lagte hain). Bina token ke "Download content.json" wala tareeka use kar sakte ho.'); switchTab(TABS.length - 1); return; }
-    if (!gh.owner || !gh.repo) { plog('GitHub owner aur repo ka naam bharna zaroori hai.'); return; }
-    var btn = $('#admPublishTop');
-    if (btn) btn.disabled = true;
-    plog('GitHub se jud rahe hain…');
+    var lines = [];
+    function plog(m, kind) {
+      lines.push(m);
+      if (log) log.textContent = lines.join('\n');
+      setStatus(m, kind || '');
+    }
+    switchTab(TABS.length - 1);
+    if (!state.content) {
+      showBanner('<b>Ek minute ruko…</b> Panel ka content abhi load ho raha hai. 2–3 second ruk kar dobara Publish dabao.', 'bad');
+      return;
+    }
+    if (!token) {
+      var noTok = 'Publish ruk gaya — GitHub token nahi mila. Neeche isi page pe "GitHub Connection" wala hissa hai: wahan token paste karo (paste karte hi is browser me save ho jayega), phir Publish dobara dabao. Tumhare changes panel me safe hain, kuch nahi khoyega.';
+      plog('❌ ' + noTok, 'bad');
+      showBanner('<b>⚠ Publish nahi ho paya — GitHub token nahi mila.</b><br />Neeche "GitHub Connection" me token paste karo, phir <b>Publish</b> dobara dabao. Changes panel me safe hain.', 'bad');
+      var tokBox = $('#ghToken');
+      if (tokBox) { tokBox.focus(); tokBox.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+      return;
+    }
+    if (!gh.owner || !gh.repo) {
+      plog('❌ GitHub owner aur repo ka naam bharna zaroori hai (neeche GitHub Connection me).', 'bad');
+      showBanner('<b>⚠ Publish nahi ho paya.</b><br />Neeche "GitHub Connection" me GitHub username aur repo ka naam bharo, phir Publish dobara dabao.', 'bad');
+      return;
+    }
+    publishing = true;
+    var btns = [$('#admPublishTop'), $('#admPublishMain')];
+    btns.forEach(function (b) { if (b) { b.disabled = true; b.dataset.label = b.textContent; b.textContent = 'Publishing… ruko'; } });
+    showBanner('<b>Publishing ho raha hai…</b> GitHub se jud rahe hain — page band mat karo, ho jate hi yahi green confirmation dikhega.', 'work');
     var apiBase = '/repos/' + gh.owner + '/' + gh.repo + '/contents/' + repoPath(gh.path);
-    ghApi(apiBase + '?ref=' + encodeURIComponent(gh.branch), { method: 'GET' })
-      .then(function (cur) { return cur && cur.sha; })
-      .catch(function (e) { if (/not found/i.test(e.message)) return null; throw e; })
-      .then(function (sha) {
-        var payload = {
-          message: 'Update site content via Admin Panel',
-          content: b64EncodeUnicode(JSON.stringify(state.content, null, 2)),
-          branch: gh.branch
-        };
-        if (sha) payload.sha = sha;
-        return ghApi(apiBase, { method: 'PUT', body: JSON.stringify(payload) });
-      })
-      .then(function (res) {
-        state.dirty = false;
-        var msg = 'Publish ho gaya! Changes GitHub repo (' + gh.owner + '/' + gh.repo + ') me save ho gaye hain — live site pe ~1–2 minute me dikhenge.';
-        plog(msg + (res && res.content && res.content.html_url ? '\nFile: ' + res.content.html_url : ''));
-        setStatus(msg, 'ok');
-      })
-      .catch(function (e) {
-        plog('Publish fail ho gaya: ' + e.message + '\nCheck karo: token sahi hai? Token ko is repo pe "Contents: Read and write" permission mili hai? Repo/branch naam sahi hai?');
-        setStatus('Publish fail: ' + e.message, 'bad');
-      })
-      .then(function () { if (btn) btn.disabled = false; });
+    var found = [];
+    findDataUrls(state.content, found);
+    plog('Step 1: GitHub se jud gaye (' + gh.owner + '/' + gh.repo + ').' + (found.length ? ' ' + found.length + ' nayi photo mili — pehle wo upload hongi.' : ''));
+    var chain = Promise.resolve();
+    found.forEach(function (f, i) {
+      chain = chain.then(function () {
+        var mime = f.value.slice(5, f.value.indexOf(';'));
+        var ext = (mime.split('/')[1] || 'jpg').replace('jpeg', 'jpg').replace('svg+xml', 'svg').replace(/[^a-z0-9]/g, '') || 'jpg';
+        var b64 = f.value.split(',')[1] || '';
+        var path = 'assets/uploads/' + Date.now() + '-' + (i + 1) + '.' + ext;
+        plog('Step 2: Photo ' + (i + 1) + ' / ' + found.length + ' GitHub pe upload ho rahi hai…');
+        return ghApi('/repos/' + gh.owner + '/' + gh.repo + '/contents/' + repoPath(path), {
+          method: 'PUT',
+          body: JSON.stringify({ message: 'Upload image via Admin Panel', content: b64, branch: gh.branch })
+        }).then(function () {
+          f.obj[f.key] = path;
+          $$('#admPanels input[type="text"]').forEach(function (inp) { if (inp.value === f.value) inp.value = path; });
+          plog('Photo ' + (i + 1) + ' upload ho gayi ✓ (' + path + ')');
+        });
+      });
+    });
+    chain.then(function () {
+      plog('Step 3: Site ka content GitHub pe save ho raha hai…');
+      return ghApi(apiBase + '?ref=' + encodeURIComponent(gh.branch), { method: 'GET' })
+        .then(function (cur) { return cur && cur.sha; })
+        .catch(function (e) { if (e.status === 404 || /not found/i.test(e.message)) return null; throw e; });
+    }).then(function (sha) {
+      var payload = {
+        message: 'Update site content via Admin Panel',
+        content: b64EncodeUnicode(JSON.stringify(state.content, null, 2)),
+        branch: gh.branch
+      };
+      if (sha) payload.sha = sha;
+      return ghApi(apiBase, { method: 'PUT', body: JSON.stringify(payload) });
+    }).then(function (res) {
+      state.dirty = false;
+      var msg = 'Publish ho gaya! Changes GitHub repo (' + gh.owner + '/' + gh.repo + ') me save ho gaye hain — live site pe ~1–2 minute me dikhenge.';
+      plog('✅ ' + msg, 'ok');
+      var fileUrl = res && res.content && res.content.html_url ? res.content.html_url : '';
+      showBanner('<b>✅ LIVE HO GAYA!</b> Tumhare saare changes GitHub pe save ho gaye hain — site <b>1–2 minute</b> me update ho jayegi.<br /><a href="https://growmarkmedia.in/" target="_blank" rel="noopener">Live site dekho — growmarkmedia.in</a>' + (fileUrl ? '<br /><a href="' + esc(fileUrl) + '" target="_blank" rel="noopener">GitHub pe save hui file dekho</a>' : ''), 'ok');
+    }).catch(function (e) {
+      var why = ghExplain(e);
+      plog('❌ Publish fail ho gaya: ' + why, 'bad');
+      showBanner('<b>❌ Publish nahi ho paya.</b><br />' + esc(why) + '<br />Tumhare changes panel me safe hain — theek karke dobara Publish dabao, kuch khoyega nahi.', 'bad');
+    }).then(function () {
+      publishing = false;
+      btns.forEach(function (b) { if (b) { b.disabled = false; if (b.dataset.label) b.textContent = b.dataset.label; } });
+    });
   }
 
   /* ---------------- Publish & Settings tab ---------------- */
   function buildPublish(p) {
     panelHead(p, 'Publish — Changes Live Karo', 'Saare changes ho jayein to neeche wala bada "Publish to Site" button dabao — 1–2 minute me live site pe dikhenge. GitHub connection aur password change bhi yahi neeche hai.');
     var log = el('div', 'adm-log', 'Publish ka status yahan dikhega.'); log.id = 'pubLog';
-    var pubBtn = el('button', 'adm-btn', 'Publish to Site (GitHub)'); pubBtn.type = 'button';
+    var pubBtn = el('button', 'adm-btn', 'Publish to Site (GitHub)'); pubBtn.type = 'button'; pubBtn.id = 'admPublishMain';
     pubBtn.addEventListener('click', publish);
     var dlBtn = el('button', 'adm-btn ghost', 'Download content.json'); dlBtn.type = 'button';
     dlBtn.addEventListener('click', function () {
@@ -1047,23 +1130,22 @@
     var tok = el('input'); tok.type = 'password'; tok.id = 'ghToken'; tok.autocomplete = 'off';
     tok.placeholder = 'github_pat_… ya ghp_…';
     tok.value = localStorage.getItem(TOKEN_KEY) || '';
-    p.appendChild(fieldWrap('GitHub token', tok, 'Token paste karte hi is browser me save ho jayega (agar neeche wala switch ON hai).'));
-    var remember = !!(localStorage.getItem(TOKEN_KEY));
-    var tog = el('button', 'adm-toggle', '<span class="pill"></span> Token is browser me yaad rakho');
-    tog.type = 'button'; tog.setAttribute('aria-pressed', remember ? 'true' : 'false');
-    function syncToken() {
-      if (tog.getAttribute('aria-pressed') === 'true') {
-        if (tok.value.trim()) localStorage.setItem(TOKEN_KEY, tok.value.trim());
-      } else localStorage.removeItem(TOKEN_KEY);
-    }
-    tog.addEventListener('click', function () {
-      var on = tog.getAttribute('aria-pressed') !== 'true';
-      tog.setAttribute('aria-pressed', on ? 'true' : 'false');
-      syncToken();
-      setStatus(on ? 'Token is browser me save rahega.' : 'Token is browser se hata diya gaya.', 'ok');
+    p.appendChild(fieldWrap('GitHub token', tok, 'Token yahan paste karte hi is browser me apne aap save ho jayega — har baar daalne ki zaroorat nahi, aur Publish kabhi "token nahi mila" par nahi rukega.'));
+    /* Token ALWAYS persists once entered. (The old ON/OFF switch could
+       silently wipe the saved token, after which every photo upload
+       and every Publish failed with a token error.) Forgetting the
+       token is now one explicit button instead. */
+    tok.addEventListener('input', function () {
+      var v = tok.value.trim();
+      try { if (v) localStorage.setItem(TOKEN_KEY, v); } catch (e) {}
     });
-    tok.addEventListener('input', syncToken);
-    p.appendChild(tog);
+    var forgetBtn = el('button', 'adm-btn ghost small', 'Token is browser se hatao'); forgetBtn.type = 'button';
+    forgetBtn.addEventListener('click', function () {
+      try { localStorage.removeItem(TOKEN_KEY); } catch (e) {}
+      tok.value = '';
+      setStatus('Token is browser se hata diya gaya. Publish karne se pehle token dobara daalna hoga.', 'ok');
+    });
+    p.appendChild(el('div', 'adm-actions')).appendChild(forgetBtn);
     var testBtn = el('button', 'adm-btn ghost small', 'Connection Test Karo'); testBtn.type = 'button';
     testBtn.addEventListener('click', function () {
       var gh = ghSettingsFromUI();
@@ -1071,7 +1153,7 @@
       setStatus('GitHub se jud rahe hain…', '');
       ghApi('/repos/' + gh.owner + '/' + gh.repo, { method: 'GET' })
         .then(function (repo) { setStatus('Connection sahi hai — repo mila: ' + repo.full_name + ' (default branch: ' + repo.default_branch + '). Ab Publish kar sakte ho.', 'ok'); })
-        .catch(function (e) { setStatus('Connection fail: ' + e.message, 'bad'); });
+        .catch(function (e) { setStatus('Connection fail: ' + ghExplain(e), 'bad'); showBanner('<b>❌ Connection fail.</b><br />' + esc(ghExplain(e)), 'bad'); });
     });
     p.appendChild(el('div', 'adm-actions')).appendChild(testBtn);
 
@@ -1116,6 +1198,29 @@
     p.appendChild(pwActs);
     p.appendChild(pwMsg);
   }
+
+  /* ---------------- Top-bar buttons ----------------
+     Attached ONCE here, at script start — never inside initAuth().
+     initAuth() returns early when the session is already unlocked
+     (which survives every page reload), so listeners registered
+     there silently never existed after a reload: the Publish and
+     Log out buttons looked clickable but did nothing at all. */
+  var pubTopBtn = $('#admPublishTop');
+  if (pubTopBtn) pubTopBtn.addEventListener('click', function () {
+    switchTab(TABS.length - 1);
+    window.scrollTo(0, 0);
+    publish();
+  });
+  var logoutBtn = $('#admLogout');
+  if (logoutBtn) logoutBtn.addEventListener('click', function () {
+    sessionStorage.removeItem(SES_KEY);
+    state.built = false;
+    $('#admApp').hidden = true;
+    $('#admAuth').hidden = false;
+    $('#admLogin').hidden = false;
+    $('#admSetup').hidden = true;
+    window.scrollTo(0, 0);
+  });
 
   /* ---------------- Go ---------------- */
   route();
