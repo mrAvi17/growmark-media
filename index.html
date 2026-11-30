@@ -298,7 +298,8 @@
       .rail::-webkit-scrollbar { display: none; }
       .rail > article { scroll-snap-align: start; flex: none; }
       .rail-btn {
-        position: absolute; top: 42%; transform: translateY(-50%); z-index: 4;
+        position: absolute; top: 50%; transform: translateY(-50%); z-index: 4;
+        overflow: hidden; isolation: isolate;
         width: 52px; height: 52px; border-radius: 50%; cursor: pointer;
         background: var(--ink); color: #fff; border: 2px solid #fff;
         box-shadow: 0 14px 30px rgba(19,19,21,.28);
@@ -871,7 +872,10 @@
          ============================================================ */
 
       /* ---------- 1 · Buttons: looping wave fill-sweep (5.17s, like the reference video) ---------- */
-      .btn, .filter-btn, .rail-btn { position: relative; overflow: hidden; isolation: isolate; }
+      .btn, .filter-btn { position: relative; overflow: hidden; isolation: isolate; }
+      /* .rail-btn keeps position:absolute from its base rule above — it must
+         stay vertically centred on the left/right edges of its rail box.
+         Its overflow/isolation for the wave fill live in that base rule. */
       .btn::before, .filter-btn::before, .rail-btn::before {
         content: ""; position: absolute; left: -15%; top: 0; width: 130%; height: 260%;
         border-radius: 38% 42% 45% 40% / 42% 45% 40% 44%;
