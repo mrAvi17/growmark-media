@@ -1424,35 +1424,60 @@
          exist ONLY in the visitor's own browser storage — never in
          this file, never in the repo.
          ============================================================ */
-      body.admin-on { padding-left: 0 !important; padding-bottom: 0 !important; background: #0a0a0b; }
+      body.admin-on { padding-left: 0 !important; padding-bottom: 0 !important; background: #f4f2ed; }
       body.admin-on > *:not(#adminRoot) { display: none !important; }
-      #adminRoot { position: relative; z-index: 300; min-height: 100vh; background: #0a0a0b; color: #f2f2f4; font-family: var(--font-body); }
+      #adminRoot { position: relative; z-index: 300; min-height: 100vh; background: #f4f2ed; color: #17181a; font-family: var(--font-body); }
       #adminRoot[hidden] { display: none !important; }
       .adm-wrap { max-width: 1060px; margin: 0 auto; padding: 0 20px 90px; }
       .adm-auth { max-width: 430px; margin: 0 auto; padding: 9vh 20px 60px; }
-      .adm-card { background: var(--coal-2); border: 1px solid var(--line-dark); border-radius: 18px; padding: 30px 28px; }
+      .adm-card { background: #fff; border: 1px solid #e2ded4; border-radius: 18px; padding: 30px 28px; box-shadow: 0 10px 30px rgba(19,19,21,.07); }
       .adm-card h1, .adm-card h2 { font-family: var(--font-display); margin: 0 0 8px; font-size: 1.5rem; letter-spacing: -0.01em; }
       .adm-card h1 .accent, .adm-card h2 .accent { color: var(--orange); }
-      .adm-sub { color: var(--body-dark); font-size: .94rem; line-height: 1.6; margin: 0 0 22px; }
+      .adm-sub { color: #55565c; font-size: .94rem; line-height: 1.6; margin: 0 0 22px; }
       .adm-field { margin-bottom: 16px; }
-      .adm-field label { display: block; font-family: var(--font-display); font-weight: 700; font-size: .84rem; margin-bottom: 7px; color: #e9e9ec; }
-      .adm-field .hint { display: block; font-weight: 600; font-size: .78rem; color: #8a8b93; margin-top: 5px; line-height: 1.5; }
+      .adm-field label { display: block; font-family: var(--font-display); font-weight: 700; font-size: .84rem; margin-bottom: 7px; color: #17181a; }
+      .adm-field .hint { display: block; font-weight: 600; font-size: .78rem; color: #6f7076; margin-top: 5px; line-height: 1.5; }
       .adm-field input[type="text"], .adm-field input[type="password"], .adm-field input[type="url"],
       .adm-field textarea, .adm-field select {
-        width: 100%; background: var(--coal); border: 1px solid var(--line-dark); border-radius: 10px;
-        color: #fff; font-family: var(--font-body); font-size: .95rem; padding: 11px 13px; min-height: 46px;
+        width: 100%; background: #fff; border: 1px solid #d5d1c8; border-radius: 10px;
+        color: #17181a; font-family: var(--font-body); font-size: .95rem; padding: 11px 13px; min-height: 46px;
       }
       .adm-field textarea { min-height: 74px; resize: vertical; line-height: 1.55; }
       .adm-field input:focus, .adm-field textarea:focus, .adm-field select:focus { border-color: var(--orange); outline: none; }
       .adm-color-row { display: flex; gap: 10px; align-items: center; }
-      .adm-color-row input[type="color"] { width: 52px; height: 46px; padding: 4px; border: 1px solid var(--line-dark); border-radius: 10px; background: var(--coal); cursor: pointer; flex: none; }
+      .adm-color-row input[type="color"] { width: 52px; height: 46px; padding: 4px; border: 1px solid #d5d1c8; border-radius: 10px; background: #fff; cursor: pointer; flex: none; }
       .adm-color-row input[type="text"] { flex: 1; }
       .adm-img-row { display: flex; gap: 12px; align-items: flex-start; }
       .adm-img-row .grow { flex: 1; }
-      .adm-thumb { width: 74px; height: 74px; flex: none; border-radius: 10px; object-fit: cover; border: 1px solid var(--line-dark); background: #1d1e22; }
-      .adm-upload { display: inline-flex; align-items: center; gap: 7px; margin-top: 8px; font-family: var(--font-display); font-weight: 700; font-size: .8rem; color: var(--orange); border: 1px solid rgba(242,98,28,.5); padding: 8px 13px; border-radius: 999px; cursor: pointer; min-height: 36px; }
-      .adm-upload:hover { background: rgba(242,98,28,.12); }
+      .adm-thumb { width: 74px; height: 74px; flex: none; border-radius: 10px; object-fit: cover; border: 1px solid #e2ded4; background: #eceae5; }
+      .adm-upload { display: inline-flex; align-items: center; gap: 7px; margin-top: 8px; font-family: var(--font-display); font-weight: 700; font-size: .8rem; color: var(--orange-deep); border: 1px solid rgba(242,98,28,.55); padding: 8px 13px; border-radius: 999px; cursor: pointer; min-height: 36px; background: #fff; }
+      .adm-upload:hover { background: var(--orange-soft); }
       .adm-upload input { display: none; }
+      /* Big, simple photo box — har card me sabse upar dikhta hai */
+      .adm-img-box { background: #fbfaf7; border: 1px solid #e2ded4; border-radius: 14px; padding: 14px; display: flex; gap: 16px; align-items: flex-start; }
+      .adm-img-preview { width: 118px; height: 118px; flex: none; border-radius: 12px; object-fit: cover; border: 1px solid #e2ded4; background: #eceae5; }
+      .adm-img-empty { width: 118px; height: 118px; flex: none; border-radius: 12px; border: 2px dashed #cfccc4; background: #fff; color: #8a8578; font-family: var(--font-display); font-weight: 700; font-size: .8rem; display: flex; align-items: center; justify-content: center; text-align: center; padding: 10px; }
+      .adm-img-side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 9px; align-items: flex-start; }
+      .adm-upload-big { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-family: var(--font-display); font-weight: 800; font-size: .95rem; color: #fff; background: var(--orange); border: none; padding: 13px 24px; min-height: 50px; border-radius: 999px; cursor: pointer; box-shadow: 0 8px 18px rgba(242,98,28,.28); }
+      .adm-upload-big:hover { background: var(--orange-deep); }
+      .adm-upload-big input { display: none; }
+      .adm-img-remove { font-family: var(--font-display); font-weight: 700; font-size: .78rem; cursor: pointer; padding: 7px 13px; min-height: 34px; border-radius: 999px; background: #fff; border: 1px solid #d5d1c8; color: #55565c; }
+      .adm-img-remove:hover { border-color: #b42318; color: #b42318; }
+      .adm-img-path { width: 100%; }
+      .adm-img-path input { width: 100%; background: #fff; border: 1px solid #d5d1c8; border-radius: 10px; color: #55565c; font-family: var(--font-body); font-size: .82rem; padding: 9px 11px; min-height: 40px; }
+      @media (max-width: 560px) { .adm-img-box { flex-direction: column; } .adm-img-preview, .adm-img-empty { width: 100%; height: 170px; } .adm-upload-big { width: 100%; } }
+      /* Simple "kaise use karein" strip + per-list note */
+      .adm-howto { background: #fff; border: 1px solid #e2ded4; border-left: 5px solid var(--orange); border-radius: 12px; padding: 14px 18px; margin-top: 18px; font-size: .93rem; line-height: 1.6; color: #33353a; }
+      .adm-howto b { font-family: var(--font-display); }
+      .adm-list-note { background: var(--orange-soft); border: 1px solid #f6d9c6; color: #7c3a10; border-radius: 10px; padding: 11px 15px; font-size: .88rem; font-weight: 600; line-height: 1.55; margin-bottom: 16px; }
+      /* Bada "+ Add New" button — neeche, poori width */
+      .adm-add-big { display: block; width: 100%; font-family: var(--font-display); font-weight: 800; font-size: 1rem; cursor: pointer; padding: 16px; min-height: 58px; border-radius: 14px; background: #fff7f1; border: 2px dashed #f0a37c; color: var(--orange-deep); margin-top: 4px; }
+      .adm-add-big:hover { background: var(--orange-soft); border-color: var(--orange); }
+      /* Advanced (rang wagera) — band rehta hai, zaroorat pe khulta hai */
+      details.adm-adv { border-top: 1px dashed #e2ded4; margin-top: 8px; padding-top: 6px; }
+      details.adm-adv > summary { cursor: pointer; font-family: var(--font-display); font-weight: 700; font-size: .85rem; color: #6f7076; padding: 9px 0; }
+      details.adm-adv > summary:hover { color: var(--orange-deep); }
+      .logo-stage img.logo-img { width: 76px; height: 76px; object-fit: contain; border-radius: 12px; }
       .adm-btn {
         display: inline-flex; align-items: center; justify-content: center; gap: 8px;
         font-family: var(--font-display); font-weight: 700; font-size: .92rem; cursor: pointer;
@@ -1460,31 +1485,31 @@
         background: var(--orange); color: #fff; text-decoration: none; transition: background .2s ease;
       }
       .adm-btn:hover { background: var(--orange-deep); }
-      .adm-btn.ghost { background: transparent; border-color: #3a3b41; color: #e9e9ec; }
-      .adm-btn.ghost:hover { border-color: var(--orange); color: var(--orange); }
+      .adm-btn.ghost { background: #fff; border-color: #cfccc4; color: #17181a; }
+      .adm-btn.ghost:hover { border-color: var(--orange); color: var(--orange-deep); }
       .adm-btn.small { padding: 8px 15px; min-height: 38px; font-size: .82rem; }
-      .adm-btn.danger { background: transparent; border-color: #5a2323; color: #ff9c9c; }
-      .adm-btn.danger:hover { background: #3a1515; }
+      .adm-btn.danger { background: transparent; border-color: #e5b4b0; color: #b42318; }
+      .adm-btn.danger:hover { background: #fdf0ef; }
       .adm-btn:disabled { opacity: .55; cursor: wait; }
-      .adm-err { color: #ff9c9c; font-size: .9rem; font-weight: 600; min-height: 1.3em; margin: 10px 0 0; }
-      .adm-ok { color: #7be2a0; font-size: .9rem; font-weight: 600; min-height: 1.3em; margin: 10px 0 0; }
-      .adm-link { color: var(--orange); font-weight: 700; cursor: pointer; background: none; border: none; font-size: .88rem; padding: 6px 0; font-family: var(--font-body); }
+      .adm-err { color: #b42318; font-size: .9rem; font-weight: 600; min-height: 1.3em; margin: 10px 0 0; }
+      .adm-ok { color: #137a3f; font-size: .9rem; font-weight: 600; min-height: 1.3em; margin: 10px 0 0; }
+      .adm-link { color: var(--orange-deep); font-weight: 700; cursor: pointer; background: none; border: none; font-size: .88rem; padding: 6px 0; font-family: var(--font-body); }
       .adm-topbar {
-        position: sticky; top: 0; z-index: 20; background: rgba(10,10,11,.94); backdrop-filter: blur(10px);
-        border-bottom: 1px solid var(--line-dark); margin: 0 -20px; padding: 14px 20px;
+        position: sticky; top: 0; z-index: 20; background: rgba(255,255,255,.96); backdrop-filter: blur(10px);
+        border-bottom: 1px solid #e2ded4; margin: 0 -20px; padding: 14px 20px;
         display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
       }
       .adm-topbar .ttl { font-family: var(--font-display); font-weight: 900; font-size: 1.15rem; margin-right: auto; }
       .adm-topbar .ttl span { color: var(--orange); }
-      .adm-status { font-size: .84rem; font-weight: 700; color: #ffb287; width: 100%; }
-      .adm-status.ok { color: #7be2a0; }
-      .adm-status.bad { color: #ff9c9c; }
+      .adm-status { font-size: .84rem; font-weight: 700; color: #9a4a12; width: 100%; }
+      .adm-status.ok { color: #137a3f; }
+      .adm-status.bad { color: #b42318; }
       .adm-tabs { display: flex; gap: 8px; overflow-x: auto; padding: 18px 0 4px; scrollbar-width: none; }
       .adm-tabs::-webkit-scrollbar { display: none; }
       .adm-tab {
         flex: none; font-family: var(--font-display); font-weight: 700; font-size: .86rem; cursor: pointer;
         padding: 10px 17px; min-height: 42px; border-radius: 999px; white-space: nowrap;
-        background: var(--coal-2); border: 1px solid var(--line-dark); color: #c9cacf;
+        background: #fff; border: 1px solid #d5d1c8; color: #33353a;
       }
       .adm-tab.active { background: var(--orange); border-color: var(--orange); color: #fff; }
       .adm-panel { padding-top: 22px; }
@@ -1494,24 +1519,24 @@
       .adm-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
       @media (max-width: 720px) { .adm-grid2 { grid-template-columns: 1fr; } }
       .adm-item {
-        background: var(--coal-2); border: 1px solid var(--line-dark); border-radius: 14px;
-        padding: 18px; margin-bottom: 16px;
+        background: #fff; border: 1px solid #e2ded4; border-radius: 14px;
+        padding: 18px; margin-bottom: 16px; box-shadow: 0 4px 14px rgba(19,19,21,.04);
       }
       .adm-item-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
       .adm-item-head b { font-family: var(--font-display); font-size: .95rem; margin-right: auto; }
       .adm-item-head .n { background: var(--orange); color: #fff; font-family: var(--font-display); font-weight: 800; font-size: .74rem; padding: 4px 9px; border-radius: 7px; flex: none; }
-      .adm-mini { font-family: var(--font-display); font-weight: 700; font-size: .76rem; cursor: pointer; padding: 6px 11px; min-height: 32px; border-radius: 8px; background: var(--coal); border: 1px solid var(--line-dark); color: #c9cacf; }
-      .adm-mini:hover { border-color: var(--orange); color: var(--orange); }
-      .adm-mini.del:hover { border-color: #ff9c9c; color: #ff9c9c; }
+      .adm-mini { font-family: var(--font-display); font-weight: 700; font-size: .76rem; cursor: pointer; padding: 6px 11px; min-height: 32px; border-radius: 8px; background: #f5f4f1; border: 1px solid #d5d1c8; color: #33353a; }
+      .adm-mini:hover { border-color: var(--orange); color: var(--orange-deep); }
+      .adm-mini.del:hover { border-color: #b42318; color: #b42318; }
       .adm-presets { display: flex; flex-wrap: wrap; gap: 10px; margin: 4px 0 20px; }
-      .adm-preset { display: inline-flex; align-items: center; gap: 9px; cursor: pointer; background: var(--coal); border: 1px solid var(--line-dark); color: #e9e9ec; font-family: var(--font-display); font-weight: 700; font-size: .84rem; padding: 9px 15px; min-height: 42px; border-radius: 999px; }
+      .adm-preset { display: inline-flex; align-items: center; gap: 9px; cursor: pointer; background: #fff; border: 1px solid #d5d1c8; color: #17181a; font-family: var(--font-display); font-weight: 700; font-size: .84rem; padding: 9px 15px; min-height: 42px; border-radius: 999px; }
       .adm-preset i { width: 18px; height: 18px; border-radius: 50%; background: var(--pc, #f2621c); flex: none; }
       .adm-preset:hover { border-color: var(--orange); }
       .adm-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
-      .adm-log { background: #060607; border: 1px solid var(--line-dark); border-radius: 12px; padding: 14px 16px; font-size: .85rem; line-height: 1.65; color: #b8b9bf; white-space: pre-wrap; word-break: break-word; min-height: 60px; margin-top: 16px; }
-      .adm-divider { border: none; border-top: 1px solid var(--line-dark); margin: 26px 0; }
-      .adm-toggle { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 700; font-size: .9rem; padding: 8px 0; background: none; border: none; color: #e9e9ec; font-family: var(--font-body); }
-      .adm-toggle .pill { width: 46px; height: 26px; border-radius: 999px; background: #3a3b41; position: relative; flex: none; transition: background .2s ease; }
+      .adm-log { background: #fff; border: 1px solid #e2ded4; border-radius: 12px; padding: 14px 16px; font-size: .85rem; line-height: 1.65; color: #33353a; white-space: pre-wrap; word-break: break-word; min-height: 60px; margin-top: 16px; }
+      .adm-divider { border: none; border-top: 1px solid #e2ded4; margin: 26px 0; }
+      .adm-toggle { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 700; font-size: .9rem; padding: 8px 0; background: none; border: none; color: #17181a; font-family: var(--font-body); }
+      .adm-toggle .pill { width: 46px; height: 26px; border-radius: 999px; background: #cfccc4; position: relative; flex: none; transition: background .2s ease; }
       .adm-toggle .pill::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: left .2s ease; }
       .adm-toggle[aria-pressed="true"] .pill { background: var(--orange); }
       .adm-toggle[aria-pressed="true"] .pill::after { left: 23px; }
@@ -2670,6 +2695,15 @@
               if (d.ac) stage.style.setProperty('--ac', d.ac);
               var mark = stage.querySelector('.mark');
               if (mark) mark.classList.toggle('sq', d.shape === 'sq');
+              var limg = stage.querySelector('img.logo-img');
+              if (d.image) {
+                if (!limg) { limg = document.createElement('img'); limg.className = 'logo-img'; limg.alt = ''; stage.insertBefore(limg, stage.firstChild); }
+                limg.src = d.image;
+                if (mark) mark.style.display = 'none';
+              } else {
+                if (limg) limg.remove();
+                if (mark) mark.style.display = '';
+              }
               H(stage.querySelector('b'), d.nameHtml);
               T(stage.querySelector('small'), d.small);
             }
@@ -2677,7 +2711,7 @@
             T(card.querySelector('.logo-meta p'), d.desc);
           }, function (d) {
             var el = document.createElement('article'); el.className = 'logo-card';
-            el.innerHTML = '<div class="logo-stage" style="--bg:' + esc(d.bg || '#fff') + ';--fg:' + esc(d.fg || '#131315') + ';--ac:' + esc(d.ac || '#f2621c') + '"><span class="mark' + (d.shape === 'sq' ? ' sq' : '') + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.6L18.5 9l-4.6 1.4L12 15l-1.9-4.6L5.5 9l4.6-1.4L12 3z"/></svg></span><b>' + (d.nameHtml || '') + '</b><small>' + esc(d.small) + '</small></div><div class="logo-meta"><h4>' + esc(d.title) + '</h4><p>' + esc(d.desc) + '</p></div>';
+            el.innerHTML = '<div class="logo-stage" style="--bg:' + esc(d.bg || '#fff') + ';--fg:' + esc(d.fg || '#131315') + ';--ac:' + esc(d.ac || '#f2621c') + '">' + (d.image ? '<img class="logo-img" src="' + esc(d.image) + '" alt="" loading="lazy" />' : '<span class="mark' + (d.shape === 'sq' ? ' sq' : '') + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.6L18.5 9l-4.6 1.4L12 15l-1.9-4.6L5.5 9l4.6-1.4L12 3z"/></svg></span>') + '<b>' + (d.nameHtml || '') + '</b><small>' + esc(d.small) + '</small></div><div class="logo-meta"><h4>' + esc(d.title) + '</h4><p>' + esc(d.desc) + '</p></div>';
             return el;
           });
         });
@@ -2690,13 +2724,29 @@
             var chips = q('.ws-chips');
             if (chips) chips.innerHTML = w.chips.map(function (ch, i) { return '<span><b>' + ('0' + (i + 1)).slice(-2) + '</b> ' + esc(ch) + '</span>'; }).join('');
           }
-          if (w.cards) qa('.ws-grid .work-card').forEach(function (card, i) {
-            var d = w.cards[i]; if (!d) return;
-            T(card.querySelector('h3'), d.title);
-            T(card.querySelector('.meta p'), d.desc);
-            T(card.querySelector('.tag'), d.tag);
-            var im = card.querySelector('.thumb img'); if (im && d.image) im.src = d.image;
-          });
+          if (w.cards) {
+            var grid = q('.ws-grid');
+            var wcards = qa('.ws-grid .work-card');
+            w.cards.forEach(function (d, i) {
+              var card = wcards[i];
+              if (!card) {
+                if (!grid) return;
+                card = document.createElement('article'); card.className = 'work-card on-dark';
+                card.innerHTML = '<div class="thumb">' + (d.image ? '<img src="' + esc(d.image) + '" alt="" loading="lazy" />' : '') + '</div><div class="meta"><div><h3>' + esc(d.title) + '</h3><p>' + esc(d.desc) + '</p></div><span class="tag">' + esc(d.tag) + '</span></div>';
+                grid.appendChild(card);
+                return;
+              }
+              T(card.querySelector('h3'), d.title);
+              T(card.querySelector('.meta p'), d.desc);
+              T(card.querySelector('.tag'), d.tag);
+              if (d.image) {
+                var im = card.querySelector('.thumb img');
+                if (im) im.src = d.image;
+                else { var th = card.querySelector('.thumb'); if (th) { th.classList.remove('site-mock'); th.innerHTML = '<img src="' + esc(d.image) + '" alt="" loading="lazy" />'; } }
+              }
+            });
+            for (var k = w.cards.length; k < wcards.length; k++) wcards[k].remove();
+          }
         });
 
         safe(function () { // BRANDS
@@ -3615,9 +3665,10 @@
           <span class="ttl">GrowMark <span>Admin</span></span>
           <a class="adm-btn ghost small" href="#home">View Site</a>
           <button class="adm-btn ghost small" id="admLogout" type="button">Log out</button>
-          <button class="adm-btn small" id="admPublishTop" type="button">Publish to Site</button>
+          <button class="adm-btn small" id="admPublishTop" type="button">Publish / Submit — Live Karo</button>
           <p class="adm-status" id="admStatus" role="status" aria-live="polite"></p>
         </div>
+        <div class="adm-howto"><b>Kaise use karein — sirf 3 step:</b> 1) Neeche se section chuno &nbsp;→&nbsp; 2) Photo badalne ke liye har card me bada <b>“Upload Image”</b> button dabao, text wahi pe badlo &nbsp;→&nbsp; 3) Sab ho jaye to upar wala <b>“Publish / Submit”</b> button dabao — changes 1–2 minute me live site pe aa jayenge. Naya item jodna ho to har list ke neeche bada <b>“+ Add New”</b> button hai.</div>
         <div class="adm-tabs" id="admTabs" role="tablist"></div>
         <div id="admPanels"></div>
       </div>
