@@ -681,11 +681,17 @@
       .brands { background: #0d0d0f; }
       .brand-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
       .brand-tile {
-        border: 1px solid var(--line-dark); border-radius: 18px; padding: 32px 28px;
+        border: 1px solid var(--line-dark); border-radius: 18px; padding: 0; overflow: hidden;
         background: linear-gradient(160deg, #17181b, #101012);
-        display: flex; flex-direction: column; gap: 14px; min-height: 208px;
+        display: flex; flex-direction: column;
         transition: border-color .25s ease, transform .25s ease;
       }
+      .brand-tile .bimg { aspect-ratio: 16 / 10; overflow: hidden; background: #1d1e22; flex: none; }
+      .brand-tile .bimg img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s ease; }
+      .brand-tile:hover .bimg img { transform: scale(1.045); }
+      .brand-tile .bbody { padding: 24px 26px 26px; display: flex; flex-direction: column; gap: 13px; flex: 1; }
+      .brand-tile .bhead { display: flex; align-items: center; gap: 14px; }
+      .brand-tile .bhead .bmark { width: 50px; height: 50px; border-radius: 14px; font-size: .95rem; }
       .brand-tile:hover { border-color: rgba(242,98,28,.6); transform: translateY(-4px); }
       .brand-tile .bmark {
         width: 58px; height: 58px; border-radius: 16px; flex: none;
@@ -1991,8 +1997,70 @@
           <p>The names behind the work in our portfolio — pulled straight from our Instagram feed, @growmark_media. Packaging, websites and campaigns, made with care in Gurugram.</p>
         </div>
         <div class="brand-grid">
-          <article class="brand-tile reveal" style="--b1:#22c55e;--b2:#14532d"><span class="bmark">AS</span><h3>ASH</h3><p>Phool Makhana — fresh green pouch family and launch creatives for the roasted snack range.</p><span class="btag">Packaging Design</span></article>
-          <article class="brand-tile reveal" style="--b1:#38bdf8;--b2:#075985"><span class="bmark">AM</span><h3>AMUMA</h3><p>Mountain Water — crisp bottle label and a clean, source-led product post series.</p><span class="btag">Packaging Design</span></article>
+          <article class="brand-tile reveal" style="--b1:#22c55e;--b2:#14532d">
+            <div class="bimg"><img src="assets/ig/DgPLU9Wn3Hb_s2.jpg" alt="ASH Phool Makhana — the designed pouch, close-up" width="900" height="1125" loading="lazy" /></div>
+            <div class="bbody">
+              <div class="bhead"><span class="bmark">AS</span><h3>ASH</h3></div>
+              <p>Phool Makhana — fresh green pouch family and launch creatives for the roasted snack range.</p>
+              <span class="btag">Packaging Design</span>
+            </div>
+          </article>
+          <article class="brand-tile reveal" style="--b1:#38bdf8;--b2:#075985">
+            <div class="bimg"><img src="assets/ig/DgPKw8AH3yh_s4.jpg" alt="AMUMA Mountain Water — billboard mockup of the can design" width="900" height="1125" loading="lazy" /></div>
+            <div class="bbody">
+              <div class="bhead"><span class="bmark">AM</span><h3>AMUMA</h3></div>
+              <p>Mountain Water — crisp bottle label and a clean, source-led product post series.</p>
+              <span class="btag">Packaging Design</span>
+            </div>
+          </article>
+          <article class="brand-tile reveal" style="--b1:#f7c948;--b2:#b45309">
+            <div class="bimg"><img src="assets/ig/Dfd9uH0H0GG_s1.jpg" alt="Vashudha A2 Bilona Cow Ghee — the designed ghee jar" width="900" height="1125" loading="lazy" /></div>
+            <div class="bbody">
+              <div class="bhead"><span class="bmark">VA</span><h3>Vashudha</h3></div>
+              <p>A2 Bilona Cow Ghee — premium jar design with the complete label artwork, front to back.</p>
+              <span class="btag">Packaging Design</span>
+            </div>
+          </article>
+          <article class="brand-tile reveal" style="--b1:#d9a441;--b2:#92600a">
+            <div class="bimg"><img src="assets/ig/DfsVObCHwSW_s2.jpg" alt="Shuddh Swad TheKua — the designed sweets pouch, front" width="900" height="1125" loading="lazy" /></div>
+            <div class="bbody">
+              <div class="bhead"><span class="bmark">SS</span><h3>Shuddh Swad — TheKua</h3></div>
+              <p>Traditional TheKua sweets — mithaas given a modern, gift-ready design look.</p>
+              <span class="btag">Graphic Design</span>
+            </div>
+          </article>
+          <article class="brand-tile reveal" style="--b1:#f2621c;--b2:#7f1d1d">
+            <div class="bimg"><img src="assets/ig/DfWuvrgH-Ju_s1.jpg" alt="RIO fashion website design — street-fashion storefront screens" width="900" height="1125" loading="lazy" /></div>
+            <div class="bbody">
+              <div class="bhead"><span class="bmark">RI</span><h3>RIO</h3></div>
+              <p>Fashion label — a bold street-fashion storefront website, designed to turn scrolls into sales.</p>
+              <span class="btag">Website Design</span>
+            </div>
+          </article>
+          <article class="brand-tile reveal" style="--b1:#9f1d46;--b2:#4c0519">
+            <div class="bimg"><img src="assets/work-web-fashion.png" alt="ZAVIA clothing — fashion e-commerce visuals with product grids" width="1024" height="576" loading="lazy" /></div>
+            <div class="bbody">
+              <div class="bhead"><span class="bmark">ZA</span><h3>ZAVIA</h3></div>
+              <p>Premium clothing — fashion-first ad campaigns and creatives that sell every new drop.</p>
+              <span class="btag">Social Media Marketing</span>
+            </div>
+          </article>
+          <article class="brand-tile reveal" style="--b1:#ea580c;--b2:#7c2d12">
+            <div class="bimg"><img src="assets/social-thali.jpg" alt="Zaika Dhaba — a grand traditional Indian thali from its social media posts" width="900" height="600" loading="lazy" /></div>
+            <div class="bbody">
+              <div class="bhead"><span class="bmark">ZD</span><h3>Zaika Dhaba</h3></div>
+              <p>Restaurant — thali-first food posts and daily creatives that keep the tables full.</p>
+              <span class="btag">Social Media Management</span>
+            </div>
+          </article>
+          <article class="brand-tile reveal" style="--b1:#eab308;--b2:#854d0e">
+            <div class="bimg"><img src="assets/social-mithai.webp" alt="Mithaas Sweets — gulab jamun with diyas and marigolds, festive creative" width="900" height="600" loading="lazy" /></div>
+            <div class="bbody">
+              <div class="bhead"><span class="bmark">MS</span><h3>Mithaas Sweets</h3></div>
+              <p>Sweets brand — festive creatives, gift boxes and seasonal posts full of mithaas.</p>
+              <span class="btag">Graphic Design</span>
+            </div>
+          </article>
         </div>
       </div>
     </section>
