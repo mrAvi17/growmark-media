@@ -1501,6 +1501,12 @@
       }
       .adm-topbar .ttl { font-family: var(--font-display); font-weight: 900; font-size: 1.15rem; margin-right: auto; }
       .adm-topbar .ttl span { color: var(--orange); }
+      .adm-banner { border-radius: 12px; padding: 14px 16px; font-size: .92rem; line-height: 1.6; margin-top: 14px; border: 1px solid #e2ded4; background: #fff; color: #17181a; }
+      .adm-banner[hidden] { display: none !important; }
+      .adm-banner.ok { background: #e9f9ef; border-color: #9fd8b4; color: #0d5c2e; }
+      .adm-banner.bad { background: #fdecea; border-color: #f0b3ad; color: #8c1d14; }
+      .adm-banner.work { background: #fff6e9; border-color: #f3cf9a; color: #7a4a08; }
+      .adm-banner a { font-weight: 800; text-decoration: underline; color: inherit; }
       .adm-status { font-size: .84rem; font-weight: 700; color: #9a4a12; width: 100%; }
       .adm-status.ok { color: #137a3f; }
       .adm-status.bad { color: #b42318; }
@@ -3668,7 +3674,8 @@
           <button class="adm-btn small" id="admPublishTop" type="button">Publish / Submit — Live Karo</button>
           <p class="adm-status" id="admStatus" role="status" aria-live="polite"></p>
         </div>
-        <div class="adm-howto"><b>Kaise use karein — sirf 3 step:</b> 1) Neeche se section chuno &nbsp;→&nbsp; 2) Photo badalne ke liye har card me bada <b>“Upload Image”</b> button dabao, text wahi pe badlo &nbsp;→&nbsp; 3) Sab ho jaye to upar wala <b>“Publish / Submit”</b> button dabao — changes 1–2 minute me live site pe aa jayenge. Naya item jodna ho to har list ke neeche bada <b>“+ Add New”</b> button hai.</div>
+        <div class="adm-banner" id="admBanner" hidden role="alert"></div>
+        <div class="adm-howto"><b>Kaise use karein — sirf 3 step:</b> 1) Neeche se section chuno &nbsp;→&nbsp; 2) Photo badalne ke liye har card me bada <b>“Upload Image”</b> button dabao, text wahi pe badlo &nbsp;→&nbsp; 3) Sab ho jaye to upar wala <b>“Publish / Submit”</b> button dabao — photo aur text sab apne aap GitHub pe chale jayenge, aur screen pe bada green <b>“✅ LIVE HO GAYA”</b> message dikhega (wahi asli confirmation hai). Kuch fail ho to laal message me wajah saaf likhi ayegi. Changes 1–2 minute me live site pe aa jayenge. Naya item jodna ho to har list ke neeche bada <b>“+ Add New”</b> button hai.</div>
         <div class="adm-tabs" id="admTabs" role="tablist"></div>
         <div id="admPanels"></div>
       </div>
