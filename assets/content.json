@@ -362,21 +362,22 @@
       "image": "assets/uploads/1796159138497-add-a-subheading-10-.png"
     },
     {
-      "type": "pack",
+      "type": "photo",
       "shape": "pouch",
       "bg": "#eef7f1",
       "p1": "#1d7a44",
       "p2": "#052e16",
-      "title": "ASH — Phool Makhana",
+      "title": "ASM — Phool Makhana",
       "desc": "Real client pack — a fresh green pouch family for roasted makhana flavours.",
       "seal": "फूल",
       "pb": "ASH",
       "pn": "Phool Makhana",
       "ps": "Roasted • Peri Peri • Cream & Onion",
-      "pw": "100 g"
+      "pw": "100 g",
+      "image": "assets/uploads/1796159174199-add-a-subheading-11-.png"
     },
     {
-      "type": "pack",
+      "type": "photo",
       "shape": "jar",
       "bg": "#e8f4fd",
       "p1": "#38bdf8",
@@ -388,55 +389,59 @@
       "pb": "AMUMA",
       "pn": "Mountain Water",
       "ps": "Natural • Mineral Rich",
-      "pw": "1 L Bottle"
+      "pw": "1 L Bottle",
+      "image": "assets/uploads/1796159189396-add-a-subheading-6-.png"
     },
     {
       "type": "photo",
-      "image": "assets/work-coffee-packaging.jpg",
-      "title": "Kesar Trail — Filter Coffee",
+      "image": "assets/uploads/1796159221345-add-a-subheading-7-.png",
+      "title": "Shudha Swad Thekua Brand",
       "desc": "Matte pouch family, 250 g to 1 kg, one system for the full range."
     },
     {
-      "type": "pack",
+      "type": "photo",
       "shape": "pouch",
       "bg": "#fdf3e0",
       "p1": "#f2621c",
       "p2": "#b91c1c",
-      "title": "Swadisht — Aloo Bhujia",
-      "desc": "Namkeen pouch in hot orange-red — impossible to miss in the snack aisle.",
+      "title": "Cashew Nuts",
+      "desc": "Cashew Nuts pouch in hot Green Brown  color theme — impossible to miss in the snack aisle.",
       "seal": "चटपटा",
       "pb": "Swadisht",
       "pn": "Aloo Bhujia",
       "ps": "Crispy • Spicy • Tea-Time",
-      "pw": "400 g"
+      "pw": "400 g",
+      "image": "assets/uploads/1796159231282-add-a-subheading-5-.png"
     },
     {
-      "type": "pack",
+      "type": "photo",
       "shape": "jar",
       "bg": "#fdf6da",
       "p1": "#f5b921",
       "p2": "#b45309",
-      "title": "Sarso Gold — Mustard Oil",
-      "desc": "Bold yellow jar design with the pungent, purani-dukaan trust factor.",
+      "title": "Almond Brand",
+      "desc": "Dry Fruits Almond Brand Premium design for your brand ",
       "lid": "#7c4a03",
       "seal": "कच्ची",
       "pb": "Sarso Gold",
       "pn": "Kachi Ghani Oil",
       "ps": "सरसों का तेल • Cold Pressed",
-      "pw": "1 L Jar"
+      "pw": "1 L Jar",
+      "image": "assets/uploads/1796159268871-add-a-subheading-4-.png"
     },
     {
-      "type": "pack",
+      "type": "photo",
       "shape": "carton",
       "bg": "#e8f4fd",
       "p1": "#38bdf8",
       "p2": "#0369a1",
-      "title": "Annapurna — Doodh",
-      "desc": "Fresh blue-white milk carton the whole mohalla recognises instantly.",
+      "title": "360-Spicery Packaging design",
+      "desc": "Spicery brand name 360-Spicery Packaging design ",
       "pb": "Annapurna",
       "pn": "Full Cream Milk",
       "ps": "रोज़ ताज़ा • Farm Fresh",
-      "pw": "1 L"
+      "pw": "1 L",
+      "image": "assets/uploads/1796159311194-add-a-subheading-3-.png"
     },
     {
       "type": "photo",
