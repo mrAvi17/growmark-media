@@ -865,17 +865,20 @@
       {
         "title": "Fitness Clothing Website",
         "desc": "Website design for a fitness-clothing label — bold type, drop-first layout, product rows built for quick buys.",
-        "tag": "Website"
+        "tag": "Website",
+        "image": "assets/uploads/1798320960286-fitkit---gym-and-fitness-center-wordpress-theme.jpg"
       },
       {
         "title": "Grocery Store — Landing Page UI",
         "desc": "A bright landing-page interface for an online grocery store — category tiles, offer banners and a one-tap order flow.",
-        "tag": "UI/UX"
+        "tag": "UI/UX",
+        "image": "assets/uploads/1798321010960-download.jpg"
       },
       {
         "title": "App UI/UX Design",
         "desc": "App screens planned on paper before a single pixel — wireframes, user flows and a full design system in Figma.",
-        "tag": "UI/UX"
+        "tag": "UI/UX",
+        "image": "assets/uploads/1798321078928-gomeal-modern-food-delivery-app-ui-design-_-mobile-app-inspiration.jpg"
       }
     ]
   },
