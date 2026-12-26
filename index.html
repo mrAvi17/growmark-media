@@ -1515,6 +1515,8 @@
       .adm-btn:disabled { opacity: .55; cursor: wait; }
       .adm-err { color: #b42318; font-size: .9rem; font-weight: 600; min-height: 1.3em; margin: 10px 0 0; }
       .adm-ok { color: #137a3f; font-size: .9rem; font-weight: 600; min-height: 1.3em; margin: 10px 0 0; }
+      .adm-reset-btn { display:block; width:100%; margin-top:14px; padding:15px 18px; min-height:54px; border:2px solid var(--orange-deep); border-radius:12px; background:#fff7f2; color:var(--orange-deep); font-family:var(--font-body); font-size:1rem; font-weight:800; cursor:pointer; }
+      .adm-reset-btn:hover { background:#ffe9dc; }
       .adm-link { color: var(--orange-deep); font-weight: 700; cursor: pointer; background: none; border: none; font-size: .88rem; padding: 6px 0; font-family: var(--font-body); }
       .adm-topbar {
         position: sticky; top: 0; z-index: 20; background: rgba(255,255,255,.96); backdrop-filter: blur(10px);
@@ -3876,6 +3878,9 @@
           </div>
           <button class="adm-btn" id="admSetupBtn" type="button">Set Password &amp; Open Panel</button>
           <p class="adm-err" id="admSetupErr" role="alert"></p>
+          <hr class="adm-divider" />
+          <button class="adm-reset-btn" id="admResetBtn2" type="button">Password bhool gaye? Admin password reset karo</button>
+          <p class="adm-sub" id="admResetNote2" hidden>Reset karne se is browser ka saved password hat jayega aur tum naya admin password set kar sakoge. Site ka content bilkul safe rahega. Pakka reset karna hai to button ek baar aur dabao.</p>
         </div>
         <div class="adm-card" id="admLogin" hidden>
           <h1>GrowMark <span class="accent">Admin</span></h1>
@@ -3898,7 +3903,7 @@
             <p class="adm-err" id="admRecoverErr" role="alert"></p>
           </div>
           <hr class="adm-divider" />
-          <button class="adm-link" id="admResetBtn" type="button">Password bhool gaye? Panel reset karo</button>
+          <button class="adm-reset-btn" id="admResetBtn" type="button">Password bhool gaye? Admin password reset karo</button>
           <p class="adm-sub" id="admResetNote" hidden>Reset karne se is browser ka saved password hat jayega aur tum naya password set kar sakoge. Site ka content bilkul safe rahega. Pakka reset karna hai to button ek baar aur dabao.</p>
         </div>
       </div>
@@ -3916,7 +3921,7 @@
         <div id="admPanels"></div>
       </div>
     </div>
-    <script src="assets/admin.js"></script>
+    <script src="assets/admin.js?v=20261227-reset"></script>
   <script>
       // Demo website previews: always auto-play in a loop (user requirement —
       // animation must keep happening, never stuck). Sources are in the HTML;
