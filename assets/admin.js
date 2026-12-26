@@ -373,6 +373,7 @@
         var lt = '';
         try { lt = (localStorage.getItem(TOKEN_KEY) || '').trim(); } catch (e) {}
         function finish(heal) {
+          try { sessionStorage.removeItem('gm_admin_reset'); } catch (e) {}
           saveAuth(pw).then(function () {
             setSessionPw(pw);
             sessionStorage.setItem(SES_KEY, '1');
@@ -397,7 +398,17 @@
           try { localStorage.setItem(TOKEN_KEY, tok); } catch (e) {}
           finish(false);
         }).catch(function () {
+          var resetting = false;
+          try { resetting = sessionStorage.getItem('gm_admin_reset') === '1'; } catch (e) {}
           if (lt) { finish(true); return; }
+          if (resetting) {
+            finish(false);
+            setTimeout(function () {
+              setStatus('Naya admin password set ho gaya hai. Is device pe saved token nahi tha, isliye Publish se pehle ek baar neeche Publish tab me "Advanced \u2014 Token Badlo" khol kar token daalna hoga \u2014 phir wo naye password se lock ho jayega.', 'bad');
+              if (typeof openGhAdvanced === 'function') openGhAdvanced();
+            }, 600);
+            return;
+          }
           sBtn.disabled = false;
           $('#admSetup').hidden = true;
           $('#admLogin').hidden = false;
@@ -497,24 +508,31 @@
     $('#admPw').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('#admLoginBtn').click(); });
 
     var resetArmed = false;
-    $('#admResetBtn').addEventListener('click', function () {
+    function armOrReset(btn, note) {
       if (!resetArmed) {
         resetArmed = true;
-        $('#admResetNote').hidden = false;
-        this.textContent = 'Pakka reset karo — click again';
+        if (note) note.hidden = false;
+        btn.textContent = 'Pakka reset karo \u2014 ek baar aur dabao';
         return;
       }
       localStorage.removeItem(AUTH_KEY);
       sessionStorage.removeItem(SES_KEY);
+      try { sessionStorage.setItem('gm_admin_reset', '1'); } catch (e) {}
       setSessionPw('');
-      state.token = '';
       resetArmed = false;
-      $('#admResetNote').hidden = true;
-      this.textContent = 'Password bhool gaye? Panel reset karo';
+      ['#admResetNote', '#admResetNote2'].forEach(function (q) { var n = $(q); if (n) n.hidden = true; });
+      ['#admResetBtn', '#admResetBtn2'].forEach(function (q) { var b = $(q); if (b) b.textContent = 'Password bhool gaye? Admin password reset karo'; });
       $('#admLogin').hidden = true;
       $('#admSetup').hidden = false;
       $('#admLoginErr').textContent = '';
-    });
+      var se = $('#admSetupErr');
+      if (se) se.textContent = 'Password reset ho gaya \u2014 ab upar naya admin password set karo.';
+      var np = $('#admNewPw'); if (np) np.focus();
+    }
+    var rb1 = $('#admResetBtn');
+    if (rb1) rb1.addEventListener('click', function () { armOrReset(rb1, $('#admResetNote')); });
+    var rb2 = $('#admResetBtn2');
+    if (rb2) rb2.addEventListener('click', function () { armOrReset(rb2, $('#admResetNote2')); });
 
   }
 
